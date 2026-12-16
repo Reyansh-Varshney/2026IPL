@@ -1,0 +1,11 @@
+{
+  "season": 2027,
+  "source": {
+    "name": "Cricsheet",
+    "url": "https://cricsheet.org/downloads/ipl_json.zip",
+    "kind": "match-appearances"
+  },
+  "through": null,
+  "matches": 0,
+  "teams": {}
+}

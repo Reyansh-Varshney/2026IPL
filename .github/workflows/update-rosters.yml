@@ -1,0 +1,31 @@
+name: Update IPL 2027 player pools
+
+on:
+  schedule:
+    - cron: '37 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ipl-roster-refresh
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refresh Cricsheet data
+        run: python3 scripts/update-rosters.py
+      - name: Publish changed manifest
+        run: |
+          git add data/rosters-2027.json
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Update IPL 2027 player pools'
+          git push
