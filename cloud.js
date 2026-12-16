@@ -1,5 +1,6 @@
 (() => {
     const config = window.IPL_CLOUD_CONFIG;
+    const clerk = window.Clerk;
     const squadColumns = 'id,name,squad,share_token,updated_at';
 
     function isPublicKey(key) {
@@ -20,7 +21,9 @@
             if (url.protocol !== 'https:' && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') {
                 return null;
             }
-            return window.supabase.createClient(url.origin, config.publishableKey);
+            return window.supabase.createClient(url.origin, config.publishableKey, {
+                accessToken: async () => clerk.session?.getToken() ?? null,
+            });
         } catch {
             return null;
         }
@@ -52,32 +55,18 @@
 
     window.SquadCloud = {
         configured: Boolean(client),
-        async session() {
-            return (await result(connection().auth.getSession())).session;
-        },
         onAuth(callback) {
-            const { data: { subscription } } = connection().auth.onAuthStateChange((_event, session) => {
-                // The callback may make requests with the same client after its auth lock clears.
-                setTimeout(() => callback(session), 0);
-            });
-            return () => subscription.unsubscribe();
-        },
-        async signIn(email, password) {
-            return result(connection().auth.signInWithPassword({ email, password }));
-        },
-        async signUp(email, password) {
-            return result(connection().auth.signUp({
-                email, password, options: { emailRedirectTo: authRedirect() },
-            }));
+            const notify = () => callback(clerk.session && clerk.user ? {
+                user: { id: clerk.user.id, email: clerk.user.primaryEmailAddress?.emailAddress },
+            } : null);
+            notify();
+            return clerk.addListener(notify);
         },
         async signInWithGoogle() {
-            return result(connection().auth.signInWithOAuth({
-                provider: 'google',
-                options: { redirectTo: authRedirect() },
-            }));
+            clerk.openSignIn();
         },
         async signOut() {
-            await result(connection().auth.signOut({ scope: 'local' }));
+            await clerk.signOut();
         },
         async list() {
             return result(ownedSquads().select(squadColumns).order('updated_at', { ascending: false }));
