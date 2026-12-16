@@ -85,6 +85,21 @@
             if (clerk) return clerk.signOut();
             await result(connection().auth.signOut({ scope: 'local' }));
         },
+        async getManagerName() {
+            const identity = await accountIdentity();
+            if (!identity) return null;
+            const profile = await result(connection().from('squad_profiles')
+                .select('manager_name').eq('account_id', identity).maybeSingle());
+            return profile?.manager_name ?? null;
+        },
+        async saveManagerName(name) {
+            const identity = await accountIdentity();
+            if (!identity) throw new Error('Sign in to save your manager name to your account.');
+            const manager = String(name ?? '').trim().slice(0, 60);
+            return result(connection().from('squad_profiles')
+                .upsert({ account_id: identity, manager_name: manager }, { onConflict: 'account_id' })
+                .select('manager_name').single());
+        },
         async list() {
             return result(ownedSquads().select(squadColumns).order('updated_at', { ascending: false }));
         },
@@ -124,4 +139,11 @@
             return result(connection().rpc('get_shared_squad', { token }).maybeSingle());
         },
     };
+
+    async function accountIdentity() {
+        if (clerk) return clerk.user?.id ? 'clerk:' + clerk.user.id : null;
+        const { data, error } = await connection().auth.getUser();
+        if (error) throw new Error(error.message);
+        return data.user?.id ? 'supabase:' + data.user.id : null;
+    }
 })();

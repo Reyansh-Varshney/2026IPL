@@ -192,7 +192,7 @@
 
             <div class="flex flex-col gap-2 w-full md:w-auto">
                 <label for="manager-name" class="font-black text-xs uppercase">Manager Name</label>
-                <input type="text" id="manager-name" placeholder="YOUR NAME"
+                <input type="text" id="manager-name" maxlength="60" placeholder="YOUR NAME"
                     class="neo-input font-bold uppercase w-full md:w-64" oninput="updateManagerName(this.value)">
                 <div class="flex flex-wrap gap-2">
                     <button id="install-app" type="button" class="neo-btn bg-black text-white px-2 py-1 text-xs" hidden>Install app</button>

@@ -179,8 +179,13 @@ function drawComposition(stats) {
 
 // --- LOGIC ---
 
-function updateManagerName(val) {
+function updateManagerName(val, persist = true) {
     APP_STATE.managerName = val.trim() || "MY";
+    if (persist) {
+        try {
+            localStorage.setItem(window.managerNameStorageKey || 'ipl-manager-name:guest', val.trim().slice(0, 60));
+        } catch { /* Keep the current name for this session if storage is unavailable. */ }
+    }
     document.querySelectorAll('.dynamic-manager-name').forEach(el => el.textContent = APP_STATE.managerName);
 }
 

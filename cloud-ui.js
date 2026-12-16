@@ -20,6 +20,71 @@ accountDialog.querySelector('[data-close]').onclick = () => accountDialog.close(
 let cloudSession = null;
 let savedPlanId = null;
 let sharedDraft = null;
+let managerProfileOwner = '__initial__';
+let managerRestoreSequence = 0;
+let managerSaveTimer = null;
+window.managerNameStorageKey = 'ipl-manager-name:guest';
+
+function getLocalManagerName(key) {
+    try { return localStorage.getItem(key) || ''; } catch { return ''; }
+}
+
+function setLocalManagerName(key, value) {
+    try { localStorage.setItem(key, value); } catch { /* Cloud profile remains the durable copy. */ }
+}
+
+function applyManagerName(value) {
+    byId('manager-name').value = value;
+    updateManagerName(value, false);
+}
+
+async function restoreManagerName(session, identity) {
+    const sequence = ++managerRestoreSequence;
+    if (!identity) {
+        managerProfileOwner = null;
+        window.managerNameStorageKey = 'ipl-manager-name:guest';
+        applyManagerName(getLocalManagerName(window.managerNameStorageKey));
+        return;
+    }
+
+    managerProfileOwner = identity;
+    window.managerNameStorageKey = 'ipl-manager-name:' + identity;
+    const accountKey = window.managerNameStorageKey;
+    const remembered = getLocalManagerName(accountKey);
+    if (remembered) applyManagerName(remembered);
+
+    try {
+        const saved = await SquadCloud.getManagerName();
+        if (sequence !== managerRestoreSequence || cloudSession?.user.id !== session.user.id) return;
+        let manager = saved !== null ? saved : (remembered || getLocalManagerName('ipl-manager-name:guest'));
+        if (saved === null && !manager) {
+            const plans = await SquadCloud.list();
+            manager = plans.find(plan => typeof plan.squad?.manager === 'string')?.squad.manager?.trim() || '';
+        }
+        applyManagerName(manager);
+        setLocalManagerName(accountKey, manager);
+        if (saved === null && manager) await SquadCloud.saveManagerName(manager);
+    } catch {
+        accountStatus.textContent = 'Manager name could not sync. It is saved on this device.';
+    }
+}
+
+byId('manager-name').addEventListener('input', () => {
+    const identity = managerProfileOwner;
+    if (!identity || !cloudSession) return;
+    const ownerId = cloudSession.user.id;
+    const name = byId('manager-name').value.trim().slice(0, 60);
+    clearTimeout(managerSaveTimer);
+    managerSaveTimer = setTimeout(async () => {
+        if (managerProfileOwner !== identity || cloudSession?.user.id !== ownerId) return;
+        try {
+            await SquadCloud.saveManagerName(name);
+            setLocalManagerName(window.managerNameStorageKey, name);
+        } catch {
+            accountStatus.textContent = 'Manager name could not sync. It is saved on this device.';
+        }
+    }, 500);
+});
 
 function exportPlanData() {
     const code = APP_STATE.currentTeam;
@@ -62,7 +127,7 @@ function openPlan(plan) {
 
     APP_STATE.teams[code] = { xi, impact, captain: xi.includes(data.captain) ? data.captain : null, notes, customPlayers };
     byId('manager-name').value = typeof data.manager === 'string' ? data.manager.slice(0, 60) : '';
-    updateManagerName(byId('manager-name').value);
+    updateManagerName(byId('manager-name').value, false);
     switchTeam(code);
 }
 
@@ -127,7 +192,9 @@ async function renderSavedPlans() {
 }
 
 async function renderAccount(session) {
-    if (cloudSession?.user.id !== session?.user.id) savedPlanId = null;
+    const identity = session ? `${useClerk ? 'clerk' : 'supabase'}:${session.user.id}` : null;
+    const identityChanged = managerProfileOwner !== identity;
+    if (identityChanged) savedPlanId = null;
     cloudSession = session;
     byId('account-button').textContent = session ? 'My squads' : 'Account';
     byId('signed-out').hidden = Boolean(session);
@@ -139,6 +206,7 @@ async function renderAccount(session) {
         byId('mcp-access').open = false;
         byId('mcp-tokens').replaceChildren();
     }
+    if (identityChanged) await restoreManagerName(session, identity);
     if (accountDialog.open) await renderSavedPlans();
 }
 
@@ -210,8 +278,12 @@ const providerKey = 'squad-auth-provider';
 const requestedClerk = authRequest === 'clerk';
 let storedProvider;
 try {
-    if (authRequest === 'clerk' || authRequest === 'supabase') sessionStorage.setItem(providerKey, authRequest);
-    storedProvider = sessionStorage.getItem(providerKey);
+    storedProvider = localStorage.getItem(providerKey) || sessionStorage.getItem(providerKey);
+    if (authRequest === 'clerk' || authRequest === 'supabase') storedProvider = authRequest;
+    if (storedProvider) {
+        localStorage.setItem(providerKey, storedProvider);
+        sessionStorage.setItem(providerKey, storedProvider);
+    }
 } catch {
     // The explicit request still works if browser storage is unavailable.
 }
