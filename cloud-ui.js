@@ -101,6 +101,7 @@ async function renderSavedPlans() {
             savedPlanId = plan.id;
             byId('plan-name').value = plan.name;
             accountDialog.close();
+            window.dispatchEvent(new Event('squadplanopened'));
         })));
         item.append(action(plan.share_token ? 'Get link' : 'Share', () => withAccount(async () => {
             shareUrl(plan.share_token || await SquadCloud.share(plan.id));
@@ -203,10 +204,36 @@ const productionHosts = new Set([
     '2026ipl.vercel.app',
     '2026-ipl-reyanshvarshney-onmicrosofts-projects.vercel.app',
 ]);
-const useClerk = !productionHosts.has(location.hostname);
+const authUrl = new URL(location.href);
+const authRequest = authUrl.searchParams.get('account-provider');
+const providerKey = 'squad-auth-provider';
+const requestedClerk = authRequest === 'clerk';
+let storedProvider;
+try {
+    if (authRequest === 'clerk' || authRequest === 'supabase') sessionStorage.setItem(providerKey, authRequest);
+    storedProvider = sessionStorage.getItem(providerKey);
+} catch {
+    // The explicit request still works if browser storage is unavailable.
+}
+const useClerk = requestedClerk || (authRequest !== 'supabase' &&
+    (storedProvider ? storedProvider === 'clerk' : !productionHosts.has(location.hostname)));
+
+function changeAuthProvider(provider) {
+    const destination = new URL(location.href);
+    destination.searchParams.set('account-provider', provider);
+    location.assign(destination.href);
+}
+
 byId('email-account').hidden = useClerk;
+byId('switch-email').hidden = !useClerk;
+byId('switch-email').onclick = () => changeAuthProvider('supabase');
 byId('google-sign-in').onclick = () => {
-    if (useClerk) accountDialog.close();
+    if (!useClerk) {
+        changeAuthProvider('clerk');
+        return;
+    }
+    if (!window.SquadCloud?.configured) return;
+    accountDialog.close();
     withAccount(() => SquadCloud.signInWithGoogle());
 };
 byId('email-account').onsubmit = event => {
@@ -250,6 +277,7 @@ byId('open-shared').onclick = () => {
         byId('plan-name').value = sharedDraft.name;
         byId('shared-summary').textContent = sharedDraft.name + ' opened as a copy.';
         byId('open-shared').hidden = true;
+        window.dispatchEvent(new Event('squadplanopened'));
     } catch (error) {
         byId('shared-summary').textContent = error.message;
     }
@@ -304,6 +332,14 @@ function loadAuthScript(src, publishableKey) {
         await loadAuthScript('cloud.js');
     } finally {
         await startCloud();
+        if (authRequest && storedProvider) {
+            authUrl.searchParams.delete('account-provider');
+            history.replaceState(null, '', authUrl.href);
+        }
+        if (requestedClerk && window.SquadCloud?.configured && !window.Clerk.session) {
+            await SquadCloud.signInWithGoogle();
+        }
+        if (authRequest === 'supabase') accountDialog.showModal();
     }
 })().catch(() => {
     accountStatus.textContent = 'Could not load account services. Reload to try again.';
