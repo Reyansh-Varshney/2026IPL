@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'ipl-squad-builder-';
-const CACHE_NAME = CACHE_PREFIX + '2027-v4';
+const CACHE_NAME = CACHE_PREFIX + '2027-v5';
 const scope = self.registration.scope;
 const shell = new Set([
     'index.html',
