@@ -137,7 +137,11 @@ byId('share-squad').onclick = () => {
     byId('account-button').click();
     if (cloudSession) byId('plan-name').focus();
 };
-byId('google-sign-in').onclick = () => withAccount(() => SquadCloud.signInWithGoogle());
+byId('email-account').hidden = true;
+byId('google-sign-in').onclick = () => {
+    accountDialog.close();
+    SquadCloud.signInWithGoogle();
+};
 byId('email-account').onsubmit = event => {
     event.preventDefault();
     withAccount(async () => {
@@ -207,18 +211,28 @@ async function startCloud() {
     }
 }
 
-if (window.IPL_CLOUD_CONFIG?.url && window.IPL_CLOUD_CONFIG?.publishableKey) {
-    const sdk = document.createElement('script');
-    sdk.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js';
-    sdk.onload = () => {
-        const cloud = document.createElement('script');
-        cloud.src = 'cloud.js';
-        cloud.onload = startCloud;
-        cloud.onerror = startCloud;
-        document.head.append(cloud);
-    };
-    sdk.onerror = startCloud;
-    document.head.append(sdk);
-} else {
-    startCloud();
+function loadAuthScript(src, publishableKey) {
+    return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = src;
+        if (publishableKey) script.dataset.clerkPublishableKey = publishableKey;
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.append(script);
+    });
 }
+
+(async () => {
+    try {
+        await Promise.all([
+            loadAuthScript('https://upright-elk-3337.clerk.accounts.dev/npm/@clerk/clerk-js@5/dist/clerk.browser.js', "pk_test_dXByaWdodC1lbGstMzMzNy5jbGVyay5hY2NvdW50cy5kZXYk"),
+            loadAuthScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js'),
+        ]);
+        await window.Clerk.load();
+        await loadAuthScript('cloud.js');
+    } finally {
+        await startCloud();
+    }
+})().catch(() => {
+    accountStatus.textContent = 'Could not load Clerk. Reload to try again.';
+});
