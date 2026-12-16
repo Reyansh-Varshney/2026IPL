@@ -1,5 +1,5 @@
-// Use your Supabase Project URL and browser-safe publishable key.
+// Browser-safe credentials for the Squad Builder Supabase project.
 window.IPL_CLOUD_CONFIG = {
-    url: '',
-    publishableKey: '',
+    url: "https://bncdjsiiaflhtojobyhi.supabase.co",
+    publishableKey: "sb_publishable_usWPZdb6meTplXh-ksn8NA_nBGybFsK",
 };
