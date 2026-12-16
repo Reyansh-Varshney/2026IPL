@@ -289,16 +289,19 @@ function handleDragOver(e) {
     return false;
 }
 
+function moveLineupPlayer(from, to) {
+    const lineup = getTeam().xi;
+    if (from === to || from < 0 || to < 0 || from >= lineup.length || to >= lineup.length) return;
+    const [player] = lineup.splice(from, 1);
+    lineup.splice(to, 0, player);
+    renderPlayingXI();
+}
+
 function handleDrop(e, dropIndex) {
     e.preventDefault();
     e.stopPropagation();
-    const t = getTeam();
-    if (dragSrcIndex !== null && dragSrcIndex !== dropIndex) {
-        // Move item
-        const item = t.xi.splice(dragSrcIndex, 1)[0];
-        t.xi.splice(dropIndex, 0, item);
-        renderAll();
-    }
+    if (dragSrcIndex !== null) moveLineupPlayer(dragSrcIndex, dropIndex);
+    dragSrcIndex = null;
     return false;
 }
 
@@ -422,7 +425,11 @@ function renderSquadList() {
             </div>
             ${!isSelected ? `<button data-action="addPlayer" class="neo-btn px-2 py-1 text-xs bg-black text-white hover:bg-gray-800">+</button>` : '<span class="text-xs font-bold">✓</span>'}
         `;
-        div.querySelector('[data-action]')?.addEventListener('click', () => addPlayer(p));
+        const add = div.querySelector('[data-action]');
+        if (add) {
+            add.setAttribute('aria-label', 'Add ' + p);
+            add.addEventListener('click', () => addPlayer(p));
+        }
         list.appendChild(div);
     });
 
@@ -469,7 +476,7 @@ function renderPlayingXI() {
     const t = getTeam();
 
     if (t.xi.length === 0) {
-        container.innerHTML = `<div class="text-center p-8 opacity-40 font-black text-2xl uppercase select-none">Select players from the left<br>to build your XI</div>`;
+        container.innerHTML = `<div class="text-center p-8 opacity-40 font-black text-2xl uppercase select-none">Add players from Squad<br>to build your XI</div>`;
     } else {
         t.xi.forEach((p, i) => {
             const role = getRole(p);
@@ -498,12 +505,23 @@ function renderPlayingXI() {
                         ${note ? `<span class="text-[10px] bg-yellow-100 border border-black px-1 truncate max-w-[150px]" title="${escapeHtml(note)}">📝 ${escapeHtml(note)}</span>` : ''}
                     </div>
                 </div>
-                <div class="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                <div class="lineup-actions">
+                    <button type="button" data-move="-1" ${i === 0 ? 'disabled' : ''} aria-label="Move ${escapeHtml(p)} up">↑</button>
+                    <button type="button" data-move="1" ${i === t.xi.length - 1 ? 'disabled' : ''} aria-label="Move ${escapeHtml(p)} down">↓</button>
                     <button data-action="editNote" class="text-xs font-bold underline hover:text-blue-600" title="Note">Note</button>
                     ${!isCapt ? `<button data-action="setCaptain" class="text-xs font-bold underline hover:text-yellow-600" title="Captain">Capt</button>` : ''}
-                    <button data-action="removePlayer" class="neo-btn w-6 h-6 flex items-center justify-center bg-red-500 text-white text-xs">X</button>
+                    <button data-action="removePlayer" aria-label="Remove ${escapeHtml(p)}" class="neo-btn w-6 h-6 flex items-center justify-center bg-red-500 text-white text-xs">X</button>
                 </div>
             `;
+            item.querySelectorAll('[data-move]').forEach(button => {
+                button.onclick = () => {
+                    const next = i + Number(button.dataset.move);
+                    moveLineupPlayer(i, next);
+                    const row = container.children[next];
+                    const same = row.querySelector('[data-move="' + button.dataset.move + '"]:not(:disabled)');
+                    (same || row.querySelector('[data-move]:not(:disabled)'))?.focus();
+                };
+            });
             bindPlanActions(item, p);
             container.appendChild(item);
         });

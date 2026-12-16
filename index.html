@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover.0">
     <title>IPL 2027 Squad Builder - Neo Edition V2</title>
     <meta name="theme-color" content="#fde047">
     <link rel="manifest" href="manifest.webmanifest">
@@ -13,6 +13,7 @@
     <script src="rosters.js" defer></script>
     <script src="cloud-config.js" defer></script>
     <script src="cloud-ui.js" defer></script>
+    <script src="discover.js" defer></script>
     <script src="pwa.js" defer></script>
 
     <!-- Fonts -->
@@ -166,11 +167,15 @@
             margin-right: auto;
         }
 
+        dialog { max-height: 85vh; overflow-y: auto; }
+
         [hidden] {
             display: none !important;
         }
     </style>
     <link rel="stylesheet" href="legacy-utilities.css">
+    <link rel="stylesheet" href="workspace.css">
+    <script src="navigation.js" defer></script>
 </head>
 
 <body class="text-black min-h-screen flex flex-col p-4 md:p-8">
@@ -186,11 +191,10 @@
             </div>
 
             <div class="flex flex-col gap-2 w-full md:w-auto">
-                <label class="font-black text-xs uppercase">Manager Name</label>
+                <label for="manager-name" class="font-black text-xs uppercase">Manager Name</label>
                 <input type="text" id="manager-name" placeholder="YOUR NAME"
                     class="neo-input font-bold uppercase w-full md:w-64" oninput="updateManagerName(this.value)">
                 <div class="flex flex-wrap gap-2">
-                    <button id="account-button" type="button" class="neo-btn bg-white px-2 py-1 text-xs">Account</button>
                     <button id="install-app" type="button" class="neo-btn bg-black text-white px-2 py-1 text-xs" hidden>Install app</button>
                 </div>
             </div>
@@ -202,11 +206,19 @@
         <button id="open-shared" type="button" class="neo-btn bg-yellow-300 px-2 py-1 text-xs" hidden>Open as copy</button>
     </div>
 
+    <nav class="workspace-nav max-w-7xl mx-auto w-full" aria-label="Squad Studio">
+        <a href="#squad" data-workspace-link="squad">Squad</a>
+        <a href="#lineup" data-workspace-link="lineup">Lineup</a>
+        <a href="#summary" data-workspace-link="summary">Summary</a>
+        <button id="discover-button" type="button">Discover</button>
+        <button id="account-button" type="button">Account</button>
+    </nav>
+
     <!-- Main App -->
-    <main class="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-8 flex-grow">
+    <main id="workspace" class="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-8 flex-grow">
 
         <!-- Left: Team Selector & Squad -->
-        <div class="lg:col-span-4 flex flex-col gap-6">
+        <section id="squad" data-workspace-panel tabindex="-1" aria-label="Squad" class="lg:col-span-4 flex flex-col gap-6">
 
             <!-- Team Selector -->
             <div class="neo-box p-4 bg-white">
@@ -221,7 +233,7 @@
             </div>
 
             <!-- Squad List -->
-            <div class="neo-box p-0 bg-white flex flex-col h-[600px] overflow-hidden">
+            <div class="neo-box p-0 bg-white roster-panel flex flex-col h-[600px] overflow-hidden">
                 <div class="p-4 bg-black text-white flex justify-between items-center border-b-2 border-black">
                     <h2 class="font-black text-lg uppercase tracking-wide">Available Squad</h2>
                     <span id="squad-count" class="bg-white text-black text-xs font-bold px-2 py-1 border border-white">0
@@ -238,11 +250,11 @@
 
                 <!-- Search & Add Actions -->
                 <div class="p-2 border-b-2 border-black bg-gray-100 flex gap-2">
-                    <input type="text" id="player-search" placeholder="Search Players..."
+                    <input type="text" id="player-search" aria-label="Search players" placeholder="Search Players..."
                         class="neo-input w-full text-xs font-bold uppercase" oninput="renderSquadList()">
                     <button onclick="document.getElementById('create-player-modal').showModal()"
                         class="neo-btn bg-yellow-300 text-black px-3 font-black text-lg hover:bg-yellow-400"
-                        title="Create Custom Player">+</button>
+                        aria-label="Create custom player">+</button>
                 </div>
 
                 <div id="loading-squad" class="hidden p-8 text-center font-bold">Loading...</div>
@@ -250,13 +262,13 @@
                     <!-- Squad Items -->
                 </div>
             </div>
-        </div>
+        </section>
 
         <!-- Center: Playground (Playing XI) -->
-        <div class="lg:col-span-5 flex flex-col gap-6">
+        <section id="lineup" data-workspace-panel tabindex="-1" aria-label="Lineup" class="lg:col-span-5 flex flex-col gap-6">
 
             <!-- Pitch / Board -->
-            <div class="neo-box p-0 bg-white min-h-[700px] flex flex-col relative overflow-hidden">
+            <div class="neo-box p-0 bg-white lineup-panel min-h-[700px] flex flex-col relative overflow-hidden">
                 <!-- Header -->
                 <div class="p-4 border-b-2 border-black bg-blue-100 flex justify-between items-center z-10">
                     <div>
@@ -283,7 +295,7 @@
                     <div id="playing-xi-list" class="space-y-3 relative z-10 pb-8">
                         <!-- Items go here -->
                         <div class="text-center p-8 opacity-40 font-black text-2xl uppercase select-none">
-                            Select players from the left<br>to build your XI
+                            Add players from Squad<br>to build your XI
                         </div>
                     </div>
 
@@ -301,13 +313,13 @@
 
                 <!-- Bottom Info -->
                 <div class="bg-black text-white p-2 text-center text-xs font-mono uppercase tracking-widest">
-                    Drag to Reorder • Click Note to Edit • Click Star for Captain
+                    Use arrows or drag to reorder · Use Note and Captain to edit
                 </div>
             </div>
-        </div>
+        </section>
 
         <!-- Right: Stats & Export -->
-        <div class="lg:col-span-3 flex flex-col gap-6">
+        <section id="summary" data-workspace-panel tabindex="-1" aria-label="Summary" class="lg:col-span-3 flex flex-col gap-6">
 
             <!-- Team Card -->
             <div class="neo-box p-6 text-center" id="team-info-card">
@@ -376,7 +388,7 @@
                 </div>
             </div>
 
-        </div>
+        </section>
 
     </main>
 
@@ -441,6 +453,19 @@
         </div>
     </dialog>
 
+    <dialog id="discover-dialog" class="neo-box p-6 w-full max-w-md backdrop:bg-black/50" aria-labelledby="discover-heading">
+        <div class="flex justify-between items-center gap-2">
+            <h2 id="discover-heading" class="font-black text-xl uppercase">Discover squads</h2>
+            <form method="dialog"><button class="neo-btn bg-white px-2 py-1">Close</button></form>
+        </div>
+        <form id="discover-search" class="flex gap-2 mt-3">
+            <input id="discover-query" class="neo-input w-full" aria-label="Squad name or team code" maxlength="100" placeholder="Search squads or teams">
+            <button class="neo-btn bg-black text-white px-2 py-1">Search</button>
+        </form>
+        <p id="discover-status" class="font-bold text-sm my-2" role="status"></p>
+        <ul id="discover-results" class="space-y-3"></ul>
+        <button id="discover-more" class="neo-btn bg-white px-2 py-1 mt-3" hidden>More squads</button>
+    </dialog>
     <dialog id="account-dialog" class="neo-box p-6 w-full max-w-md backdrop:bg-black/50" aria-labelledby="account-heading">
         <div class="account-heading">
             <h2 id="account-heading" class="font-black text-xl uppercase">My Squads</h2>
@@ -449,6 +474,7 @@
         <p id="account-status" class="font-bold text-sm my-2" role="status"></p>
         <div id="signed-out">
             <button id="google-sign-in" class="neo-btn bg-black text-white px-2 py-1">Continue with Google</button>
+            <button id="switch-email" type="button" class="neo-btn bg-white px-2 py-1 mt-3" hidden>Use Supabase email instead</button>
             <form id="email-account" class="space-y-3 mt-3">
                 <label>Email<input class="neo-input w-full" type="email" id="account-email" autocomplete="email" required></label>
                 <label>Password<input class="neo-input w-full" type="password" id="account-password" autocomplete="current-password" minlength="6" required></label>
@@ -468,6 +494,18 @@
                 </div>
             </form>
             <ul id="saved-plans"></ul>
+            <details id="mcp-access" class="mt-3">
+                <summary class="font-bold">AI access</summary>
+                <p class="text-xs my-2">Tokens expire after 30 days. Read and write access includes deleting and publishing your squads.</p>
+                <div class="flex flex-wrap gap-2">
+                    <button id="mcp-read" type="button" class="neo-btn bg-white px-2 py-1 text-xs">Create read token</button>
+                    <button id="mcp-write" type="button" class="neo-btn bg-white px-2 py-1 text-xs">Create read/write token</button>
+                </div>
+                <label id="mcp-secret-area" class="mt-3" hidden>Copy this token now. It is shown once.
+                    <input id="mcp-secret" class="neo-input w-full" readonly autocomplete="off" spellcheck="false">
+                </label>
+                <ul id="mcp-tokens" class="mt-3 space-y-3"></ul>
+            </details>
             <div id="share-link-area" hidden>
                 <label>Public link<input class="neo-input w-full" id="share-link" readonly></label>
                 <button id="copy-link" class="neo-btn bg-white px-2 py-1">Copy link</button>

@@ -1,7 +1,7 @@
 (() => {
     const config = window.IPL_CLOUD_CONFIG;
     const clerk = window.Clerk;
-    const squadColumns = 'id,name,squad,share_token,updated_at';
+    const squadColumns = 'id,name,squad,share_token,discoverable,updated_at';
 
     function isPublicKey(key) {
         if (typeof key !== 'string') return false;
@@ -21,9 +21,8 @@
             if (url.protocol !== 'https:' && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') {
                 return null;
             }
-            return window.supabase.createClient(url.origin, config.publishableKey, {
-                accessToken: async () => clerk.session?.getToken() ?? null,
-            });
+            const options = clerk ? { accessToken: async () => clerk.session?.getToken() ?? null } : undefined;
+            return window.supabase.createClient(url.origin, config.publishableKey, options);
         } catch {
             return null;
         }
@@ -56,17 +55,35 @@
     window.SquadCloud = {
         configured: Boolean(client),
         onAuth(callback) {
+            if (!clerk) {
+                const { data: { subscription } } = connection().auth.onAuthStateChange((_event, session) => {
+                    setTimeout(() => callback(session), 0);
+                });
+                return () => subscription.unsubscribe();
+            }
             const notify = () => callback(clerk.session && clerk.user ? {
                 user: { id: clerk.user.id, email: clerk.user.primaryEmailAddress?.emailAddress },
             } : null);
             notify();
             return clerk.addListener(notify);
         },
+        async signIn(email, password) {
+            return result(connection().auth.signInWithPassword({ email, password }));
+        },
+        async signUp(email, password) {
+            return result(connection().auth.signUp({
+                email, password, options: { emailRedirectTo: authRedirect() },
+            }));
+        },
         async signInWithGoogle() {
-            clerk.openSignIn();
+            if (clerk) return clerk.openSignIn();
+            return result(connection().auth.signInWithOAuth({
+                provider: 'google', options: { redirectTo: authRedirect() },
+            }));
         },
         async signOut() {
-            await clerk.signOut();
+            if (clerk) return clerk.signOut();
+            await result(connection().auth.signOut({ scope: 'local' }));
         },
         async list() {
             return result(ownedSquads().select(squadColumns).order('updated_at', { ascending: false }));
@@ -86,6 +103,19 @@
         },
         async unshare(id) {
             return result(connection().rpc('disable_squad_share', { squad_id: id }).single());
+        },
+        async setDiscoverable(id, listed) {
+            const changed = await result(connection().rpc('set_squad_discoverable', { squad_id: id, listed }));
+            if (changed === null) throw new Error('Saved squad unavailable.');
+        },
+        async createMcpToken(scope) {
+            return result(connection().rpc('create_squad_mcp_token', { access_scope: scope }).single());
+        },
+        async listMcpTokens() {
+            return result(connection().rpc('list_squad_mcp_tokens'));
+        },
+        async revokeMcpToken(id) {
+            await result(connection().rpc('revoke_squad_mcp_token', { token_id: id }));
         },
         async shared(token) {
             if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(token ?? '')) {
