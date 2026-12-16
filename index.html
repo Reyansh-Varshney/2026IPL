@@ -3,14 +3,18 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IPL 2026 Squad Builder - Neo Edition V2</title>
-
-    <!-- Libraries -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover.0">
+    <title>IPL 2027 Squad Builder - Neo Edition V2</title>
+    <meta name="theme-color" content="#fde047">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <script src="builder.js" defer></script>
+    <script src="exports.js" defer></script>
+    <script src="rosters.js" defer></script>
+    <script src="cloud-config.js" defer></script>
+    <script src="cloud-ui.js" defer></script>
+    <script src="discover.js" defer></script>
+    <script src="pwa.js" defer></script>
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -137,26 +141,41 @@
             }
         }
 
-        /* Hidden Export container */
-        #export-container-wrapper {
-            position: absolute;
-            top: 0;
-            left: -9999px;
-            z-index: 50;
-            /* Ensure it is above other elements when visible */
-            width: 1200px;
-            /* Fixed rendering width */
-            pointer-events: none;
-            /* User can't interact */
+        #account-dialog label {
+            display: grid;
+            gap: .25rem;
         }
 
-        /* Ensure template captures well */
-        #export-template {
-            width: 100%;
-            background: white;
-            min-height: 800px;
+        #account-dialog .account-heading,
+        #account-dialog .dialog-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: .5rem;
+        }
+
+        #account-dialog .saved-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: .5rem;
+            padding: .5rem 0;
+        }
+
+        #account-dialog .saved-row strong {
+            margin-right: auto;
+        }
+
+        dialog { max-height: 85vh; overflow-y: auto; }
+
+        [hidden] {
+            display: none !important;
         }
     </style>
+    <link rel="stylesheet" href="legacy-utilities.css">
+    <link rel="stylesheet" href="workspace.css">
+    <script src="navigation.js" defer></script>
 </head>
 
 <body class="text-black min-h-screen flex flex-col p-4 md:p-8">
@@ -165,25 +184,41 @@
     <header class="max-w-7xl mx-auto w-full mb-8">
         <div class="neo-box p-6 flex flex-col md:flex-row justify-between items-center gap-6 bg-yellow-300">
             <div>
-                <h1 class="text-4xl md:text-5xl font-black uppercase tracking-tighter italic">IPL 2026 <span
+                <h1 class="text-4xl md:text-5xl font-black uppercase tracking-tighter italic">IPL 2027 <span
                         class="text-white bg-black px-2">Squad Builder</span></h1>
-                <p class="font-bold text-sm mt-2 tracking-widest uppercase opacity-80">Mega Auction Edition • Made by
+                <p class="font-bold text-sm mt-2 tracking-widest uppercase opacity-80">Season 2027 • Made by
                     Reyansh</p>
             </div>
 
             <div class="flex flex-col gap-2 w-full md:w-auto">
-                <label class="font-black text-xs uppercase">Manager Name</label>
+                <label for="manager-name" class="font-black text-xs uppercase">Manager Name</label>
                 <input type="text" id="manager-name" placeholder="YOUR NAME"
                     class="neo-input font-bold uppercase w-full md:w-64" oninput="updateManagerName(this.value)">
+                <div class="flex flex-wrap gap-2">
+                    <button id="install-app" type="button" class="neo-btn bg-black text-white px-2 py-1 text-xs" hidden>Install app</button>
+                </div>
             </div>
         </div>
     </header>
 
+    <div id="shared-notice" class="neo-box max-w-7xl mx-auto w-full mb-6 bg-white p-4" hidden>
+        <span id="shared-summary" role="status">Loading shared squad…</span>
+        <button id="open-shared" type="button" class="neo-btn bg-yellow-300 px-2 py-1 text-xs" hidden>Open as copy</button>
+    </div>
+
+    <nav class="workspace-nav max-w-7xl mx-auto w-full" aria-label="Squad Studio">
+        <a href="#squad" data-workspace-link="squad">Squad</a>
+        <a href="#lineup" data-workspace-link="lineup">Lineup</a>
+        <a href="#summary" data-workspace-link="summary">Summary</a>
+        <button id="discover-button" type="button">Discover</button>
+        <button id="account-button" type="button">Account</button>
+    </nav>
+
     <!-- Main App -->
-    <main class="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-8 flex-grow">
+    <main id="workspace" class="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-8 flex-grow">
 
         <!-- Left: Team Selector & Squad -->
-        <div class="lg:col-span-4 flex flex-col gap-6">
+        <section id="squad" data-workspace-panel tabindex="-1" aria-label="Squad" class="lg:col-span-4 flex flex-col gap-6">
 
             <!-- Team Selector -->
             <div class="neo-box p-4 bg-white">
@@ -198,20 +233,27 @@
             </div>
 
             <!-- Squad List -->
-            <div class="neo-box p-0 bg-white flex flex-col h-[600px] overflow-hidden">
+            <div class="neo-box p-0 bg-white roster-panel flex flex-col h-[600px] overflow-hidden">
                 <div class="p-4 bg-black text-white flex justify-between items-center border-b-2 border-black">
                     <h2 class="font-black text-lg uppercase tracking-wide">Available Squad</h2>
                     <span id="squad-count" class="bg-white text-black text-xs font-bold px-2 py-1 border border-white">0
                         Players</span>
                 </div>
 
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-black bg-yellow-100 p-2 text-xs">
+                    <div class="flex flex-col">
+                        <span id="roster-source" class="font-black uppercase">2026 squad reference</span>
+                        <span id="roster-status" role="status"></span>
+                    </div>
+                </div>
+
                 <!-- Search & Add Actions -->
                 <div class="p-2 border-b-2 border-black bg-gray-100 flex gap-2">
-                    <input type="text" id="player-search" placeholder="Search Players..."
+                    <input type="text" id="player-search" aria-label="Search players" placeholder="Search Players..."
                         class="neo-input w-full text-xs font-bold uppercase" oninput="renderSquadList()">
                     <button onclick="document.getElementById('create-player-modal').showModal()"
                         class="neo-btn bg-yellow-300 text-black px-3 font-black text-lg hover:bg-yellow-400"
-                        title="Create Custom Player">+</button>
+                        aria-label="Create custom player">+</button>
                 </div>
 
                 <div id="loading-squad" class="hidden p-8 text-center font-bold">Loading...</div>
@@ -219,13 +261,13 @@
                     <!-- Squad Items -->
                 </div>
             </div>
-        </div>
+        </section>
 
         <!-- Center: Playground (Playing XI) -->
-        <div class="lg:col-span-5 flex flex-col gap-6">
+        <section id="lineup" data-workspace-panel tabindex="-1" aria-label="Lineup" class="lg:col-span-5 flex flex-col gap-6">
 
             <!-- Pitch / Board -->
-            <div class="neo-box p-0 bg-white min-h-[700px] flex flex-col relative overflow-hidden">
+            <div class="neo-box p-0 bg-white lineup-panel min-h-[700px] flex flex-col relative overflow-hidden">
                 <!-- Header -->
                 <div class="p-4 border-b-2 border-black bg-blue-100 flex justify-between items-center z-10">
                     <div>
@@ -252,7 +294,7 @@
                     <div id="playing-xi-list" class="space-y-3 relative z-10 pb-8">
                         <!-- Items go here -->
                         <div class="text-center p-8 opacity-40 font-black text-2xl uppercase select-none">
-                            Select players from the left<br>to build your XI
+                            Add players from Squad<br>to build your XI
                         </div>
                     </div>
 
@@ -270,13 +312,13 @@
 
                 <!-- Bottom Info -->
                 <div class="bg-black text-white p-2 text-center text-xs font-mono uppercase tracking-widest">
-                    Drag to Reorder • Click Note to Edit • Click Star for Captain
+                    Use arrows or drag to reorder · Use Note and Captain to edit
                 </div>
             </div>
-        </div>
+        </section>
 
         <!-- Right: Stats & Export -->
-        <div class="lg:col-span-3 flex flex-col gap-6">
+        <section id="summary" data-workspace-panel tabindex="-1" aria-label="Summary" class="lg:col-span-3 flex flex-col gap-6">
 
             <!-- Team Card -->
             <div class="neo-box p-6 text-center" id="team-info-card">
@@ -328,6 +370,7 @@
             <div class="neo-box p-4 bg-purple-200">
                 <h3 class="font-black text-sm uppercase mb-3">Share Squad</h3>
                 <div class="flex flex-col gap-3">
+                    <button id="share-squad" class="neo-btn bg-yellow-300 w-full py-3 text-sm">Share Squad Link</button>
                     <button onclick="exportSquad('image')"
                         class="neo-btn w-full bg-white py-3 text-sm hover:bg-gray-100 flex items-center justify-center gap-2">
                         <span>📸</span> Download Image
@@ -344,92 +387,15 @@
                 </div>
             </div>
 
-        </div>
+        </section>
 
     </main>
 
     <!-- Footer -->
     <footer class="max-w-7xl mx-auto w-full mt-8 mb-4 text-center">
-        <p class="font-bold text-sm opacity-50 uppercase">Designed with Neo-Brutalism • IPL 2026 Dashboard</p>
+        <p class="font-bold text-sm opacity-50 uppercase">Designed with Neo-Brutalism • IPL 2027 Dashboard</p>
     </footer>
 
-
-    <!-- TEMPLATE FOR EXPORTS -->
-    <div id="export-container-wrapper">
-        <div id="export-template" class="border-4 border-black font-sans p-8 relative flex flex-col justify-between">
-            <!-- Decorative Back -->
-            <div class="absolute top-0 right-0 w-64 h-64 bg-current opacity-10 rounded-bl-full transform translate-x-1/2 -translate-y-1/2 pointer-events-none"
-                id="exp-bg-decor"></div>
-
-            <!-- Header -->
-            <div class="flex justify-between items-end border-b-4 border-black pb-4 mb-6">
-                <div>
-                    <h1 class="text-6xl font-black uppercase italic tracking-tighter leading-none" id="exp-team-name">
-                        TEAM NAME</h1>
-                    <div class="mt-4 flex items-center gap-4">
-                        <span class="bg-black text-white px-3 py-1 text-xl font-bold uppercase whitespace-nowrap"><span
-                                class="exp-manager-name">MY</span> PLAN</span>
-                        <span class="text-xl font-bold uppercase tracking-widest opacity-60">Season 2026</span>
-                    </div>
-                </div>
-                <div class="text-right">
-                    <div class="text-9xl font-black opacity-5 leading-none absolute right-4 top-4">XI</div>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-12 flex-1">
-                <!-- Left: XI -->
-                <div class="flex flex-col">
-                    <h3 class="text-2xl font-black uppercase mb-4 border-b-2 border-black pb-2 inline-block">Playing XI
-                    </h3>
-                    <div class="flex flex-col gap-2" id="exp-xi-list">
-                        <!-- Injected Content -->
-                    </div>
-                </div>
-
-                <!-- Right: Analysis & Impact -->
-                <div class="flex flex-col gap-8">
-
-                    <!-- Impact Box -->
-                    <div class="border-4 border-black p-6 bg-yellow-300 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
-                        <h4 class="font-black text-sm uppercase tracking-widest mb-1 opacity-70">Impact Player Strategy
-                        </h4>
-                        <div id="exp-impact-display">
-                            <div class="text-3xl font-black uppercase">None Selected</div>
-                        </div>
-                    </div>
-
-                    <!-- Composition Grid -->
-                    <div>
-                        <h3 class="text-xl font-black uppercase mb-4 border-b-2 border-black pb-2">Squad Balance</h3>
-                        <div class="grid grid-cols-2 gap-4">
-                            <div class="border-2 border-black p-4 bg-gray-50">
-                                <div class="text-4xl font-black" id="exp-stat-bat">0</div>
-                                <div class="text-xs font-bold uppercase text-gray-500">Batters</div>
-                            </div>
-                            <div class="border-2 border-black p-4 bg-gray-50">
-                                <div class="text-4xl font-black" id="exp-stat-ab">0</div>
-                                <div class="text-xs font-bold uppercase text-gray-500">Bowlers/AR</div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Captain Box -->
-                    <div class="mt-auto text-right mb-4">
-                        <div class="text-sm font-bold uppercase opacity-50">Leadership</div>
-                        <div class="text-4xl font-black uppercase" id="exp-captain">TBD</div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Footer -->
-            <div
-                class="mt-6 pt-4 border-t-2 border-dashed border-gray-300 flex justify-between text-sm font-bold text-gray-400 uppercase">
-                <span>Created via IPL 2026 Builder</span>
-                <span>Date: <span id="exp-date"></span></span>
-            </div>
-        </div>
-    </div>
 
     <!-- EDIT TEAM MODAL -->
     <dialog id="edit-team-modal" class="neo-box p-6 backdrop:bg-black/50 w-full max-w-md">
@@ -486,885 +452,65 @@
         </div>
     </dialog>
 
-    <!-- MAIN SCRIPT -->
-    <script>
-        // --- DATA & CONFIG ---
-
-        // Copied from original file
-const roleMap = {
-    // KKR
-    'Cameron Green': 'All-Rounder', 'Matheesha Pathirana': 'Bowler', 'Rinku Singh': 'Batter', 'Varun Chakravarthy': 'Bowler', 'Mustafizur Rahman': 'Bowler',
-    'Sunil Narine': 'All-Rounder', 'Harshit Rana': 'Bowler', 'Umran Malik': 'Bowler', 'Tejasvi Singh': 'WK-Batter', 'Finn Allen': 'Batter',
-    'Rachin Ravindra': 'All-Rounder', 'Tim Seifert': 'WK-Batter', 'Ajinkya Rahane': 'Batter', 'Rovman Powell': 'Batter', 'Akash Deep': 'Bowler',
-    'Rahul Tripathi': 'Batter', 'Manish Pandey': 'Batter', 'Daksh Kamra': 'All-Rounder', 'Sarthak Ranjan': 'All-Rounder', 'Kartik Tyagi': 'Bowler',
-    'Prashant Solanki': 'Bowler', 'Ramandeep Singh': 'All-Rounder', 'Angkrish Raghuvanshi': 'Batter', 'Vaibhav Arora': 'Bowler', 'Anukul Roy': 'All-Rounder',
-
-    // CSK
-    'Ruturaj Gaikwad': 'Batter', 'Sanju Samson': 'WK-Batter', 'Kartik Sharma': 'WK-Batter', 'Prashant Veer': 'All-Rounder', 'Shivam Dube': 'All-Rounder',
-    'Noor Ahmad': 'Bowler', 'Khaleel Ahmed': 'Bowler', 'Rahul Chahar': 'Bowler', 'MS Dhoni': 'WK-Batter', 'Matt Henry': 'Bowler',
-    'Akeal Hosein': 'Bowler', 'Nathan Ellis': 'Bowler', 'Jamie Overton': 'All-Rounder', 'Matthew Short': 'All-Rounder', 'Sarfaraz Khan': 'Batter',
-    'Zak Foulkes': 'All-Rounder', 'Aman Khan': 'All-Rounder', 'Dewald Brevis': 'Batter', 'Ayush Mhatre': 'Batter', 'Ramakrishna Ghosh': 'All-Rounder',
-    'Mukesh Choudhary': 'Bowler', 'Shreyas Gopal': 'Bowler', 'Gurjapneet Singh': 'Bowler', 'Anshul Kamboj': 'Bowler', 'Urvil Patel': 'WK-Batter',
-
-    // MI
-    'Jasprit Bumrah': 'Bowler', 'Hardik Pandya': 'All-Rounder', 'Suryakumar Yadav': 'Batter', 'Rohit Sharma': 'Batter', 'Trent Boult': 'Bowler',
-    'Deepak Chahar': 'Bowler', 'Tilak Varma': 'Batter', 'Naman Dhir': 'All-Rounder', 'Will Jacks': 'All-Rounder', 'Allah Ghazanfar': 'Bowler',
-    'Sherfane Rutherford': 'Batter', 'Shardul Thakur': 'All-Rounder', 'Mitchell Santner': 'All-Rounder', 'Ryan Rickelton': 'WK-Batter', 'Quinton de Kock': 'WK-Batter',
-    'Robin Minz': 'WK-Batter', 'Mayank Markande': 'Bowler', 'Corbin Bosch': 'All-Rounder', 'Raj Bawa': 'All-Rounder', 'Ashwani Kumar': 'Bowler',
-    'Raghu Sharma': 'Bowler', 'Danish Malewar': 'Batter', 'Mohammad Izhar': 'Bowler', 'Atharva Ankolekar': 'All-Rounder', 'Mayank Rawat': 'All-Rounder',
-
-    // RCB
-    'Virat Kohli': 'Batter', 'Mohammed Siraj': 'Bowler', 'Rajat Patidar': 'Batter', 'Phil Salt': 'WK-Batter', 'Tim David': 'Batter',
-    'Devdutt Padikkal': 'Batter', 'Josh Hazlewood': 'Bowler', 'Venkatesh Iyer': 'All-Rounder', 'Krunal Pandya': 'All-Rounder', 'Mangesh Yadav': 'All-Rounder',
-    'Yash Dayal': 'Bowler', 'Romario Shepherd': 'All-Rounder', 'Jitesh Sharma': 'WK-Batter', 'Bhuvneshwar Kumar': 'Bowler', 'Jacob Duffy': 'Bowler',
-    'Jordan Cox': 'WK-Batter', 'Vicky Ostwal': 'All-Rounder', 'Vihaan Malhotra': 'Batter', 'Kanishk Chouhan': 'All-Rounder', 'Satvik Deswal': 'All-Rounder',
-    'Suyash Sharma': 'Bowler', 'Abhinandan Singh': 'Batter', 'Jacob Bethell': 'All-Rounder', 'Nuwan Thushara': 'Bowler', 'Rasikh Dar': 'Bowler', 'Swapnil Singh': 'All-Rounder',
-
-    // LSG
-    'Rishabh Pant': 'WK-Batter', 'Nicholas Pooran': 'WK-Batter', 'Mayank Yadav': 'Bowler', 'Avesh Khan': 'Bowler', 'Mohammed Shami': 'Bowler',
-    'Aiden Markram': 'Batter', 'Josh Inglis': 'WK-Batter', 'Mitchell Marsh': 'All-Rounder', 'Ayush Badoni': 'Batter', 'Abdul Samad': 'Batter',
-    'Mohsin Khan': 'Bowler', 'Manimaran Siddharth': 'Bowler', 'Mukul Choudhary': 'Bowler', 'Akshat Raghuwanshi': 'Batter', 'Wanindu Hasaranga': 'All-Rounder',
-    'Anrich Nortje': 'Bowler', 'Naman Tiwari': 'Bowler', 'Arjun Tendulkar': 'All-Rounder', 'Arshin Kulkarni': 'All-Rounder', 'Matthew Breetzke': 'Batter',
-    'Digvesh Rathi': 'Bowler', 'Akash Singh': 'Bowler', 'Prince Yadav': 'Bowler', 'Himmat Singh': 'Batter',
-
-    // SRH
-    'Heinrich Klaasen': 'WK-Batter', 'Pat Cummins': 'Bowler', 'Ishan Kishan': 'WK-Batter', 'Travis Head': 'Batter', 'Abhishek Sharma': 'All-Rounder',
-    'Liam Livingstone': 'All-Rounder', 'Harshal Patel': 'Bowler', 'Nitish Kumar Reddy': 'All-Rounder', 'Jack Edwards': 'All-Rounder', 'Jaydev Unadkat': 'Bowler',
-    'Salil Arora': 'WK-Batter', 'Eshan Malinga': 'Bowler', 'Shivam Mavi': 'Bowler', 'Zeeshan Ansari': 'Bowler', 'Shivang Kumar': 'All-Rounder',
-    'Krains Fuletra': 'Bowler', 'Praful Hinge': 'Bowler', 'Amit Kumar': 'All-Rounder', 'Onkar Tarmale': 'All-Rounder', 'Sakib Hussain': 'Bowler',
-    'Brydon Carse': 'Bowler', 'Kamindu Mendis': 'All-Rounder', 'Aniket Verma': 'Batter', 'R. Smaran': 'Batter', 'Harsh Dubey': 'All-Rounder',
-
-    // DC
-    'KL Rahul': 'WK-Batter', 'Axar Patel': 'All-Rounder', 'Kuldeep Yadav': 'Bowler', 'Mitchell Starc': 'Bowler', 'T. Natarajan': 'Bowler',
-    'Tristan Stubbs': 'Batter', 'Auqib Nabi Dar': 'Bowler', 'Mukesh Kumar': 'Bowler', 'Nitish Rana': 'Batter', 'Pathum Nissanka': 'Batter',
-    'Ashutosh Sharma': 'Batter', 'Abishek Porel': 'WK-Batter', 'David Miller': 'Batter', 'Ben Duckett': 'WK-Batter', 'Lungi Ngidi': 'Bowler',
-    'Kyle Jamieson': 'Bowler', 'Sameer Rizvi': 'Batter', 'Prithvi Shaw': 'Batter', 'Dushmantha Chameera': 'Bowler', 'Karun Nair': 'Batter',
-    'Madhav Tiwari': 'Bowler', 'Sahil Parakh': 'All-Rounder', 'Ajay Mandal': 'All-Rounder', 'Vipraj Nigam': 'All-Rounder', 'Tripurana Vijay': 'All-Rounder',
-
-    // RR
-    'Yashasvi Jaiswal': 'Batter', 'Ravindra Jadeja': 'All-Rounder', 'Riyan Parag': 'All-Rounder', 'Dhruv Jurel': 'WK-Batter', 'Shimron Hetmyer': 'Batter',
-    'Jofra Archer': 'Bowler', 'Ravi Bishnoi': 'Bowler', 'Shubham Dubey': 'Batter', 'Sandeep Sharma': 'Bowler', 'Tushar Deshpande': 'Bowler',
-    'Adam Milne': 'Bowler', 'Sam Curran': 'All-Rounder', 'Donovan Ferreira': 'All-Rounder', 'Kwena Maphaka': 'Bowler', 'Ravi Singh': 'Bowler',
-    'Sushant Mishra': 'Bowler', 'Nandre Burger': 'Bowler', 'Kuldeep Sen': 'Bowler', 'Brijesh Sharma': 'All-Rounder', 'Vignesh Puthur': 'Bowler',
-    'Yash Raj Punja': 'Bowler', 'Aman Rao Perala': 'All-Rounder', 'Lhuan-Dre Pretorius': 'WK-Batter', 'Vaibhav Suryavanshi': 'Batter', 'Yudhvir Singh Charak': 'All-Rounder',
-
-    // PBKS
-    'Shreyas Iyer': 'Batter', 'Arshdeep Singh': 'Bowler', 'Yuzvendra Chahal': 'Bowler', 'Marcus Stoinis': 'All-Rounder', 'Marco Jansen': 'All-Rounder',
-    'Shashank Singh': 'Batter', 'Ben Dwarshuis': 'Bowler', 'Nehal Wadhera': 'Batter', 'Prabhsimran Singh': 'WK-Batter', 'Harpreet Brar': 'All-Rounder',
-    'Vijaykumar Vyshak': 'Bowler', 'Yash Thakur': 'Bowler', 'Cooper Connolly': 'All-Rounder', 'Mitchell Owen': 'All-Rounder', 'Azmatullah Omarzai': 'All-Rounder',
-    'Lockie Ferguson': 'Bowler', 'Xavier Bartlett': 'Bowler', 'Pravin Dubey': 'Bowler', 'Vishal Nishad': 'All-Rounder', 'Harnoor Singh': 'Batter',
-    'Musheer Khan': 'All-Rounder', 'Priyansh Arya': 'Batter', 'Suryansh Shedge': 'Batter', 'Vishnu Vinod': 'WK-Batter', 'Pyla Avinash': 'Bowler',
-
-    // GT
-    'Rashid Khan': 'Bowler', 'Shubman Gill': 'Batter', 'Kagiso Rabada': 'Bowler', 'Prasidh Krishna': 'Bowler', 'Sai Sudharsan': 'Batter',
-    'Jason Holder': 'All-Rounder', 'Rahul Tewatia': 'All-Rounder', 'Shahrukh Khan': 'Batter', 'Washington Sundar': 'All-Rounder', 'R. Sai Kishore': 'Bowler',
-    'Glenn Phillips': 'All-Rounder', 'Tom Banton': 'WK-Batter', 'Gurnoor Brar': 'Bowler', 'Arshad Khan': 'All-Rounder', 'Ashok Sharma': 'Bowler',
-    'Luke Wood': 'Bowler', 'Ishant Sharma': 'Bowler', 'Jayant Yadav': 'All-Rounder', 'Kumar Kushagra': 'WK-Batter', 'Prithviraj Yarra': 'Bowler',
-    'Anuj Rawat': 'WK-Batter', 'Manav Suthar': 'Bowler', 'Nishant Sindhu': 'All-Rounder', 'Jos Buttler': 'WK-Batter',
-};
-
-        // Overseas Players List (Based on 2026 Data)
-        const overseasPlayers = new Set([
-            // KKR
-            "Cameron Green", "Matheesha Pathirana", "Mustafizur Rahman", "Sunil Narine", "Finn Allen", "Rachin Ravindra", "Tim Seifert", "Rovman Powell",
-            // CSK
-            "Noor Ahmad", "Matt Henry", "Akeal Hosein", "Nathan Ellis", "Jamie Overton", "Matthew Short", "Zak Foulkes", "Dewald Brevis",
-            // MI
-            "Trent Boult", "Will Jacks", "Allah Ghazanfar", "Sherfane Rutherford", "Mitchell Santner", "Quinton de Kock", "Corbin Bosch", "Ryan Rickelton",
-            // RCB
-            "Phil Salt", "Tim David", "Josh Hazlewood", "Romario Shepherd", "Jacob Duffy", "Jordan Cox", "Jacob Bethell", "Nuwan Thushara",
-            // LSG
-            "Nicholas Pooran", "Aiden Markram", "Josh Inglis", "Mitchell Marsh", "Wanindu Hasaranga", "Anrich Nortje", "Matthew Breetzke",
-            // SRH
-            "Heinrich Klaasen", "Pat Cummins", "Travis Head", "Liam Livingstone", "Jack Edwards", "Eshan Malinga", "Brydon Carse", "Kamindu Mendis",
-            // DC
-            "Mitchell Starc", "Tristan Stubbs", "Pathum Nissanka", "David Miller", "Ben Duckett", "Lungi Ngidi", "Kyle Jamieson", "Dushmantha Chameera",
-            // RR
-            "Shimron Hetmyer", "Jofra Archer", "Adam Milne", "Sam Curran", "Donovan Ferreira", "Kwena Maphaka", "Nandre Burger", "Lhuan-Dre Pretorius",
-            // PBKS
-            "Marcus Stoinis", "Marco Jansen", "Ben Dwarshuis", "Cooper Connolly", "Mitchell Owen", "Azmatullah Omarzai", "Lockie Ferguson", "Xavier Bartlett",
-            // GT
-            "Rashid Khan", "Kagiso Rabada", "Jason Holder", "Glenn Phillips", "Tom Banton", "Luke Wood", "Jos Buttler"
-        ]);
-
-        function isOverseas(name) {
-            return overseasPlayers.has(name);
-        }
-
-        function getRole(name) {
-            if (roleMap[name]) return roleMap[name];
-            if (name.includes("Keep") || name.includes("WK")) return "WK-Batter";
-            return "All-Rounder"; // Default Fallback
-        }
-
-const rawData = {
-    "KKR": { name: "Kolkata Knight Riders", colorClass: "team-grad-KKR", colorHex: "#3A225D", captain: "Rinku Singh", players: ["Cameron Green", "Matheesha Pathirana", "Rinku Singh", "Varun Chakravarthy", "Mustafizur Rahman", "Sunil Narine", "Harshit Rana", "Umran Malik", "Tejasvi Singh", "Finn Allen", "Rachin Ravindra", "Tim Seifert", "Ajinkya Rahane", "Rovman Powell", "Akash Deep", "Rahul Tripathi", "Manish Pandey", "Daksh Kamra", "Sarthak Ranjan", "Kartik Tyagi", "Prashant Solanki", "Ramandeep Singh", "Angkrish Raghuvanshi", "Vaibhav Arora", "Anukul Roy"] },
-    "CSK": { name: "Chennai Super Kings", colorClass: "team-grad-CSK", colorHex: "#F9CD05", captain: "Ruturaj Gaikwad", players: ["Ruturaj Gaikwad", "Sanju Samson", "Kartik Sharma", "Prashant Veer", "Shivam Dube", "Noor Ahmad", "Khaleel Ahmed", "Rahul Chahar", "MS Dhoni", "Matt Henry", "Akeal Hosein", "Nathan Ellis", "Jamie Overton", "Matthew Short", "Sarfaraz Khan", "Zak Foulkes", "Aman Khan", "Dewald Brevis", "Ayush Mhatre", "Ramakrishna Ghosh", "Mukesh Choudhary", "Shreyas Gopal", "Gurjapneet Singh", "Anshul Kamboj", "Urvil Patel"] },
-    "MI": { name: "Mumbai Indians", colorClass: "team-grad-MI", colorHex: "#004BA0", captain: "Hardik Pandya", players: ["Jasprit Bumrah", "Hardik Pandya", "Suryakumar Yadav", "Rohit Sharma", "Trent Boult", "Deepak Chahar", "Tilak Varma", "Naman Dhir", "Will Jacks", "Allah Ghazanfar", "Sherfane Rutherford", "Shardul Thakur", "Mitchell Santner", "Ryan Rickelton", "Quinton de Kock", "Robin Minz", "Mayank Markande", "Corbin Bosch", "Raj Bawa", "Ashwani Kumar", "Raghu Sharma", "Danish Malewar", "Mohammad Izhar", "Atharva Ankolekar", "Mayank Rawat"] },
-    "RCB": { name: "Royal Challengers Bengaluru", colorClass: "team-grad-RCB", colorHex: "#EC1C24", captain: "Rajat Patidar", players: ["Virat Kohli", "Mohammed Siraj", "Rajat Patidar", "Phil Salt", "Tim David", "Devdutt Padikkal", "Josh Hazlewood", "Venkatesh Iyer", "Krunal Pandya", "Mangesh Yadav", "Yash Dayal", "Romario Shepherd", "Jitesh Sharma", "Bhuvneshwar Kumar", "Jacob Duffy", "Jordan Cox", "Vicky Ostwal", "Vihaan Malhotra", "Kanishk Chouhan", "Satvik Deswal", "Suyash Sharma", "Abhinandan Singh", "Jacob Bethell", "Nuwan Thushara", "Rasikh Dar", "Swapnil Singh"] },
-    "LSG": { name: "Lucknow Super Giants", colorClass: "team-grad-LSG", colorHex: "#0084CA", captain: "Rishabh Pant", players: ["Rishabh Pant", "Nicholas Pooran", "Mayank Yadav", "Avesh Khan", "Mohammed Shami", "Aiden Markram", "Josh Inglis", "Mitchell Marsh", "Ayush Badoni", "Abdul Samad", "Mohsin Khan", "Manimaran Siddharth", "Mukul Choudhary", "Akshat Raghuwanshi", "Wanindu Hasaranga", "Anrich Nortje", "Naman Tiwari", "Arjun Tendulkar", "Arshin Kulkarni", "Matthew Breetzke", "Digvesh Rathi", "Akash Singh", "Prince Yadav", "Himmat Singh"] },
-    "SRH": { name: "Sunrisers Hyderabad", colorClass: "team-grad-SRH", colorHex: "#F76419", captain: "Pat Cummins", players: ["Heinrich Klaasen", "Pat Cummins", "Ishan Kishan", "Travis Head", "Abhishek Sharma", "Liam Livingstone", "Harshal Patel", "Nitish Kumar Reddy", "Jack Edwards", "Jaydev Unadkat", "Salil Arora", "Eshan Malinga", "Shivam Mavi", "Zeeshan Ansari", "Shivang Kumar", "Krains Fuletra", "Praful Hinge", "Amit Kumar", "Onkar Tarmale", "Sakib Hussain", "Brydon Carse", "Kamindu Mendis", "Aniket Verma", "R. Smaran", "Harsh Dubey"] },
-    "DC": { name: "Delhi Capitals", colorClass: "team-grad-DC", colorHex: "#0078BC", captain: "KL Rahul", players: ["KL Rahul", "Axar Patel", "Kuldeep Yadav", "Mitchell Starc", "T. Natarajan", "Tristan Stubbs", "Auqib Nabi Dar", "Mukesh Kumar", "Nitish Rana", "Pathum Nissanka", "Ashutosh Sharma", "Abishek Porel", "David Miller", "Ben Duckett", "Lungi Ngidi", "Kyle Jamieson", "Sameer Rizvi", "Prithvi Shaw", "Dushmantha Chameera", "Karun Nair", "Madhav Tiwari", "Sahil Parakh", "Ajay Mandal", "Vipraj Nigam", "Tripurana Vijay"] },
-    "RR": { name: "Rajasthan Royals", colorClass: "team-grad-RR", colorHex: "#EB839D", captain: "Ravindra Jadeja", players: ["Yashasvi Jaiswal", "Ravindra Jadeja", "Riyan Parag", "Dhruv Jurel", "Shimron Hetmyer", "Jofra Archer", "Ravi Bishnoi", "Shubham Dubey", "Sandeep Sharma", "Tushar Deshpande", "Adam Milne", "Sam Curran", "Donovan Ferreira", "Kwena Maphaka", "Ravi Singh", "Sushant Mishra", "Nandre Burger", "Kuldeep Sen", "Brijesh Sharma", "Vignesh Puthur", "Yash Raj Punja", "Aman Rao Perala", "Lhuan-Dre Pretorius", "Vaibhav Suryavanshi", "Yudhvir Singh Charak"] },
-    "PBKS": { name: "Punjab Kings", colorClass: "team-grad-PBKS", colorHex: "#DD1F2D", captain: "Shreyas Iyer", players: ["Shreyas Iyer", "Arshdeep Singh", "Yuzvendra Chahal", "Marcus Stoinis", "Marco Jansen", "Shashank Singh", "Ben Dwarshuis", "Nehal Wadhera", "Prabhsimran Singh", "Harpreet Brar", "Vijaykumar Vyshak", "Yash Thakur", "Cooper Connolly", "Mitchell Owen", "Azmatullah Omarzai", "Lockie Ferguson", "Xavier Bartlett", "Pravin Dubey", "Vishal Nishad", "Harnoor Singh", "Musheer Khan", "Priyansh Arya", "Suryansh Shedge", "Vishnu Vinod", "Pyla Avinash"] },
-    "GT": { name: "Gujarat Titans", colorClass: "team-grad-GT", colorHex: "#1B2133", captain: "Shubman Gill", players: ["Rashid Khan", "Shubman Gill", "Kagiso Rabada", "Prasidh Krishna", "Sai Sudharsan", "Jason Holder", "Rahul Tewatia", "Shahrukh Khan", "Washington Sundar", "R. Sai Kishore", "Glenn Phillips", "Tom Banton", "Gurnoor Brar", "Arshad Khan", "Ashok Sharma", "Luke Wood", "Ishant Sharma", "Jayant Yadav", "Kumar Kushagra", "Prithviraj Yarra", "Anuj Rawat", "Manav Suthar", "Nishant Sindhu", "Jos Buttler"] },
-    "CUSTOM": { name: "MY DREAM TEAM", colorClass: "bg-black", colorHex: "#222222", captain: null, players: [] }
-};
-
-        // --- STATE ---
-        let APP_STATE = {
-            managerName: "MY",
-            currentTeam: "CSK",
-            teams: {} // { "CSK": { xi: [], impact: null, captain: null, notes: {} } }
-        };
-
-        // Init State
-        Object.keys(rawData).forEach(code => {
-            const teamInfo = rawData[code];
-            APP_STATE.teams[code] = {
-                xi: [],
-                impact: null,
-                captain: teamInfo.captain,
-                notes: {},
-                customPlayers: [] // Array to store user-added players for this team
-            };
-        });
-
-        // --- CHART ---
-        let chartInstance = null;
-
-        function initChart() {
-            const ctx = document.getElementById('compositionChart').getContext('2d');
-            Chart.defaults.font.family = 'Public Sans';
-            Chart.defaults.color = '#000';
-
-            chartInstance = new Chart(ctx, {
-                type: 'doughnut',
-                data: {
-                    labels: ['BAT', 'BOWL', 'AR', 'WK'],
-                    datasets: [{
-                        data: [0, 0, 0, 0],
-                        backgroundColor: ['#3b82f6', '#ef4444', '#22c55e', '#a855f7'],
-                        borderColor: '#000000',
-                        borderWidth: 2,
-                        hoverOffset: 10
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    cutout: '60%',
-                    plugins: {
-                        legend: { position: 'right', labels: { boxWidth: 10, font: { weight: 'bold' } } }
-                    }
-                }
-            });
-        }
-
-        // --- LOGIC ---
-
-        function updateManagerName(val) {
-            APP_STATE.managerName = val.trim() || "MY";
-            document.querySelectorAll('.dynamic-manager-name').forEach(el => el.textContent = APP_STATE.managerName);
-        }
-
-        function switchTeam(code) {
-            APP_STATE.currentTeam = code;
-            renderAll();
-        }
-
-        function getTeam() {
-            return APP_STATE.teams[APP_STATE.currentTeam];
-        }
-
-        function addPlayer(name) {
-            const t = getTeam();
-            // Check if already in
-            if (t.xi.includes(name) || t.impact === name) return;
-
-            if (t.xi.length < 11) {
-                // Overseas Check
-                if (isOverseas(name)) {
-                    const currentOverseas = t.xi.filter(p => isOverseas(p)).length + (t.impact && isOverseas(t.impact) ? 1 : 0);
-                    if (currentOverseas >= 4) {
-                        return alert("Limit Reached: Max 4 Overseas Players allowed!");
-                    }
-                }
-
-                t.xi.push(name);
-                // Auto set captain if none
-                if (!t.captain) t.captain = name;
-            } else if (!t.impact) {
-                if (isOverseas(name)) {
-                    const currentOverseas = t.xi.filter(p => isOverseas(p)).length;
-                    if (currentOverseas >= 4) {
-                        return alert("Limit Reached: Max 4 Overseas Players allowed (including Impact)!");
-                    }
-                }
-                if (confirm("XI is full. Add as Impact Player?")) {
-                    t.impact = name;
-                }
-            } else {
-                alert("Squad Full! Remove a player first.");
-            }
-            renderAll();
-        }
-
-        function removePlayer(name, isImpact = false) {
-            const t = getTeam();
-            const originalData = rawData[APP_STATE.currentTeam];
-
-            if (isImpact) {
-                t.impact = null;
-            } else {
-                t.xi = t.xi.filter(p => p !== name);
-                // If we removed the captain, reset to default or first player
-                if (t.captain === name) {
-                    // Try to revert to original captain if available in squad, else first player
-                    if (t.xi.includes(originalData.captain)) {
-                        t.captain = originalData.captain;
-                    } else {
-                        t.captain = t.xi.length > 0 ? t.xi[0] : null;
-                    }
-                }
-            }
-            renderAll();
-        }
-
-        function setCaptain(name) {
-            const t = getTeam();
-            t.captain = name;
-            renderAll();
-        }
-
-        function editNote(name) {
-            const t = getTeam();
-            const current = t.notes[name] || "";
-            const newVal = prompt(`Note for ${name}:`, current);
-            if (newVal !== null) {
-                t.notes[name] = newVal;
-                renderAll();
-            }
-        }
-
-        function resetTeam() {
-            if (!confirm("Clear this playing XI?")) return;
-            const t = getTeam();
-            const originalData = rawData[APP_STATE.currentTeam];
-            t.xi = [];
-            t.impact = null;
-            t.captain = originalData.captain;
-            t.notes = {};
-            renderAll();
-        }
-
-        // --- DRAG & DROP ---
-        let dragSrcIndex = null;
-
-        function handleDragStart(e, index) {
-            dragSrcIndex = index;
-            e.target.classList.add('dragging');
-            e.dataTransfer.effectAllowed = 'move';
-        }
-
-        function handleDragOver(e) {
-            if (e.preventDefault) e.preventDefault();
-            e.dataTransfer.dropEffect = 'move';
-            return false;
-        }
-
-        function handleDrop(e, dropIndex) {
-            if (e.stopPropagation) e.stopPropagation();
-            const t = getTeam();
-            if (dragSrcIndex !== null && dragSrcIndex !== dropIndex) {
-                // Move item
-                const item = t.xi.splice(dragSrcIndex, 1)[0];
-                t.xi.splice(dropIndex, 0, item);
-                renderAll();
-            }
-            return false;
-        }
-
-        function handleDragEnd(e) {
-            e.target.classList.remove('dragging');
-        }
-
-        // --- RENDERERS ---
-
-        function renderAll() {
-            renderTeamSelector();
-            renderSquadList();
-            renderPlayingXI();
-            renderStats();
-        }
-
-        function renderTeamSelector() {
-            const container = document.getElementById('team-selector');
-            container.innerHTML = '';
-
-            Object.keys(rawData).forEach(code => {
-                const isActive = APP_STATE.currentTeam === code;
-                const d = rawData[code];
-
-                const btn = document.createElement('button');
-                btn.className = `neo-btn py-2 text-sm font-black transition-transform ${isActive ? 'scale-110 z-10 border-black' : 'opacity-60 hover:opacity-100'}`;
-                btn.style.backgroundColor = d.colorHex;
-                // Simple contrast logic
-                const isDark = ['MI', 'KKR', 'GT', 'DC', 'RCB', 'PBKS', 'CUSTOM'].includes(code);
-                btn.style.color = isActive ? (isDark ? 'white' : 'black') : (isDark ? 'white' : 'black');
-
-                btn.textContent = code;
-                btn.onclick = () => switchTeam(code);
-                container.appendChild(btn);
-            });
-
-            // Show Edit Button if CUSTOM
-            const editBtn = document.getElementById('edit-custom-btn');
-            if (APP_STATE.currentTeam === 'CUSTOM') {
-                editBtn.classList.remove('hidden');
-                // Pre-fill modal
-                const d = rawData['CUSTOM'];
-                document.getElementById('custom-team-name').value = d.name;
-                document.getElementById('custom-team-color-text').value = d.colorHex;
-                document.getElementById('custom-team-color-picker').value = d.colorHex;
-            } else {
-                editBtn.classList.add('hidden');
-            }
-
-            // Update Header Info
-            const currentData = rawData[APP_STATE.currentTeam];
-            const title = document.getElementById('team-name-display');
-            title.textContent = currentData.name;
-            title.className = `font-black text-3xl uppercase mb-1 ${currentData.colorClass.replace('team-grad-', 'text-')}`;
-            // Hack for color since we don't have text classes, we use style or valid tailwind if available. 
-            // The logic from rawData uses custom classes like 'team-grad-CSK' which are gradients.
-            // Let's manually set color for better text visibility
-            title.style.color = currentData.colorHex;
-
-            document.getElementById('team-captain-default').textContent = `Default: ${currentData.captain}`;
-        }
-
-        function renderSquadList() {
-            const list = document.getElementById('squad-list');
-            list.innerHTML = '';
-
-            const t = getTeam();
-            let allPlayers = [];
-
-            // MERGE PLAYERS LOGIC
-            // If CUSTOM team, gather everyone. If normal team, use its roster.
-            if (APP_STATE.currentTeam === 'CUSTOM') {
-                Object.keys(rawData).forEach(k => {
-                    if (k !== 'CUSTOM') {
-                        allPlayers = allPlayers.concat(rawData[k].players);
-                    }
-                });
-            } else {
-                allPlayers = [...rawData[APP_STATE.currentTeam].players];
-            }
-
-            // Append ANY custom added players for this specific team bucket
-            if (t.customPlayers) {
-                allPlayers = allPlayers.concat(t.customPlayers);
-            }
-
-            // Deduplicate (just in case)
-            allPlayers = [...new Set(allPlayers)];
-
-            // Filter by Search
-            const searchInput = document.getElementById('player-search');
-            let query = searchInput ? searchInput.value.toLowerCase().trim() : "";
-
-            let displayPlayers = allPlayers;
-            if (query) {
-                displayPlayers = allPlayers.filter(p => p.toLowerCase().includes(query));
-            }
-
-            displayPlayers.sort(); // Sort alphabetically for better browsing logic in massive lists
-
-            displayPlayers.forEach(p => {
-                const isSelected = t.xi.includes(p) || t.impact === p;
-                const role = getRole(p);
-
-                const div = document.createElement('div');
-                div.className = `neo-box p-3 flex justify-between items-center ${isSelected ? 'bg-gray-200 opacity-50' : 'bg-white hover:translate-x-1'}`;
-
-                div.innerHTML = `
-                    <div>
-                        <div class="font-bold text-sm uppercase flex items-center gap-2">
-                            ${p}
-                            ${isOverseas(p) ? '<span title="Overseas Player">✈️</span>' : ''}
-                        </div>
-                        <div class="text-[10px] font-black bg-black text-white px-1 w-fit rounded-sm">${role}</div>
-                    </div>
-                    ${!isSelected ? `<button onclick="addPlayer('${p}')" class="neo-btn px-2 py-1 text-xs bg-black text-white hover:bg-gray-800">+</button>` : '<span class="text-xs font-bold">✓</span>'}
-                `;
-                list.appendChild(div);
-            });
-
-            document.getElementById('squad-count').textContent = `${displayPlayers.length} / ${allPlayers.length}`;
-        }
-
-        // --- CUSTOM PLAYERS ---
-        function submitNewPlayer() {
-            const nameInp = document.getElementById('new-player-name');
-            const roleInp = document.getElementById('new-player-role');
-            const name = nameInp.value.trim();
-            const role = roleInp.value;
-
-            if (!name) return alert("Please enter a name.");
-
-            // Add to Role Map
-            roleMap[name] = role;
-
-            // Add to Current Team's Custom List
-            const t = getTeam();
-            if (!t.customPlayers) t.customPlayers = [];
-
-            // Prevent duplicates
-            if (t.customPlayers.includes(name) || rawData[APP_STATE.currentTeam].players.includes(name)) {
-                return alert("Player already exists in this team.");
-            }
-
-            t.customPlayers.push(name);
-
-            // Add straight to squad? No, just to pool.
-            renderSquadList();
-
-            // Reset & Close
-            nameInp.value = "";
-            document.getElementById('create-player-modal').close();
-
-            // Auto add?
-            if (confirm(`Player '${name}' created! Add to playing XI now?`)) {
-                addPlayer(name);
-            }
-        }
-
-        function renderPlayingXI() {
-            const container = document.getElementById('playing-xi-list');
-            container.innerHTML = '';
-            const t = getTeam();
-
-            if (t.xi.length === 0) {
-                container.innerHTML = `<div class="text-center p-8 opacity-40 font-black text-2xl uppercase select-none">Select players from the left<br>to build your XI</div>`;
-            } else {
-                t.xi.forEach((p, i) => {
-                    const role = getRole(p);
-                    const isCapt = t.captain === p;
-                    const note = t.notes[p];
-
-                    const item = document.createElement('div');
-                    item.className = "draggable-item neo-box p-3 flex items-center gap-3 bg-white relative group";
-                    item.draggable = true;
-
-                    item.addEventListener('dragstart', (e) => handleDragStart(e, i));
-                    item.addEventListener('dragover', handleDragOver);
-                    item.addEventListener('drop', (e) => handleDrop(e, i));
-                    item.addEventListener('dragend', handleDragEnd);
-
-                    item.innerHTML = `
-                        <div class="font-black text-2xl text-gray-200 select-none w-8 text-center cursor-move">#${i + 1}</div>
-                        <div class="flex-1">
-                            <div class="flex items-center gap-2">
-                                <span class="font-bold text-lg leading-none uppercase ${isCapt ? 'underline decoration-4 decoration-yellow-400' : ''}">${p}</span>
-                                ${isOverseas(p) ? '<span class="text-xs" title="Overseas Player">✈️</span>' : ''}
-                                ${isCapt ? '<span class="bg-black text-white text-[10px] px-1 font-bold">C</span>' : ''}
-                            </div>
-                            <div class="flex items-center gap-2 mt-1">
-                                <span class="text-[10px] font-bold bg-gray-200 px-1 border border-black">${role}</span>
-                                ${note ? `<span class="text-[10px] bg-yellow-100 border border-black px-1 truncate max-w-[150px]" title="${note}">📝 ${note}</span>` : ''}
-                            </div>
-                        </div>
-                        <div class="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                            <button onclick="editNote('${p}')" class="text-xs font-bold underline hover:text-blue-600" title="Note">Note</button>
-                            ${!isCapt ? `<button onclick="setCaptain('${p}')" class="text-xs font-bold underline hover:text-yellow-600" title="Captain">Capt</button>` : ''}
-                            <button onclick="removePlayer('${p}')" class="neo-btn w-6 h-6 flex items-center justify-center bg-red-500 text-white text-xs">X</button>
-                        </div>
-                    `;
-                    container.appendChild(item);
-                });
-            }
-
-            // Impact
-            const impactSlot = document.getElementById('impact-slot');
-            impactSlot.innerHTML = '';
-
-            if (t.impact) {
-                const p = t.impact;
-                const note = t.notes[p];
-                impactSlot.innerHTML = `
-                    <div class="neo-box bg-yellow-100 p-4 border-dashed border-2 flex justify-between items-center group relative">
-                        <div>
-                            <div class="font-bold text-xl uppercase flex items-center gap-2">
-                                ${p}
-                                ${isOverseas(p) ? '<span class="text-xs" title="Overseas Player">✈️</span>' : ''}
-                            </div>
-                            <div class="flex gap-2 text-xs">
-                                <span class="font-black bg-yellow-400 px-1 text-black border border-black">${getRole(p)}</span>
-                                ${note ? `<span class="bg-white border border-black px-1 truncate max-w-[100px]">📝 ${note}</span>` : ''}
-                            </div>
-                        </div>
-                        <div class="flex gap-2">
-                            <button onclick="editNote('${p}')" class="text-xs font-bold underline hover:text-blue-600">Note</button>
-                            <button onclick="removePlayer('${p}', true)" class="neo-btn px-2 py-1 bg-red-500 text-white text-xs">REMOVE</button>
-                        </div>
-                    </div>
-                `;
-            } else {
-                impactSlot.innerHTML = `
-                    <div class="h-full flex items-center justify-center border-2 border-dashed border-gray-400 rounded bg-gray-50 text-gray-400 text-sm font-bold uppercase cursor-pointer hover:bg-yellow-50 hover:border-yellow-400 hover:text-yellow-600 transition-colors" onclick="alert('Select players from the left list to add. If XI is full, they can be added as Impact.')">
-                        + Add Impact Player
-                    </div>
-                `;
-            }
-
-
-
-            // Save Custom Logic
-            window.saveCustomTeamDetails = function () {
-                const name = document.getElementById('custom-team-name').value.trim();
-                const color = document.getElementById('custom-team-color-text').value.trim();
-                if (!name || !color) return alert("Invalid inputs");
-
-                rawData['CUSTOM'].name = name;
-                rawData['CUSTOM'].colorHex = color;
-
-                renderTeamSelector(); // Refresh
-                document.getElementById('edit-team-modal').close();
-            };
-
-            // Status
-            const count = t.xi.length;
-            const xiSt = document.getElementById('xi-status');
-            xiSt.textContent = `${count}/11 Selected`;
-            xiSt.className = `px-2 py-0.5 border border-black font-bold text-white max-w-fit ${count === 11 ? 'bg-green-600' : 'bg-red-500'}`;
-
-            const impStat = document.getElementById('impact-status');
-            impStat.textContent = t.impact ? "Impact Ready" : "Impact Missing";
-            impStat.className = `px-2 py-0.5 border border-black font-bold text-white max-w-fit ${t.impact ? 'bg-green-600' : 'bg-gray-400'}`;
-        }
-
-        function renderStats() {
-            const t = getTeam();
-            const pool = [...t.xi];
-            if (t.impact) pool.push(t.impact);
-
-            let stats = { BAT: 0, BOWL: 0, AR: 0, WK: 0 };
-
-            // Map roles roughly to 4 categories for chart
-            function getCat(r) {
-                if (r.includes('WK')) return 'WK';
-                if (r.includes('Bowl')) return 'BOWL';
-                if (r.includes('All')) return 'AR';
-                return 'BAT';
-            }
-
-            pool.forEach(p => {
-                const r = getRole(p);
-                stats[getCat(r)]++;
-            });
-
-            document.getElementById('stat-bat').textContent = stats.BAT;
-            document.getElementById('stat-bowl').textContent = stats.BOWL;
-            document.getElementById('stat-ar').textContent = stats.AR;
-            document.getElementById('stat-wk').textContent = stats.WK;
-
-            document.getElementById('team-captain-display').textContent = t.captain || "-";
-
-            // Chart Update
-            if (chartInstance) {
-                chartInstance.data.datasets[0].data = [stats.BAT, stats.BOWL, stats.AR, stats.WK];
-                chartInstance.update();
-            }
-        }
-
-        // --- EXPORT ---
-        async function exportSquad(type) {
-            const t = getTeam();
-            const td = rawData[APP_STATE.currentTeam];
-
-            // Fill Template
-            const tpl = document.getElementById('export-template');
-
-            // 1. Theme Color
-            tpl.style.borderColor = td.colorHex;
-            document.getElementById('exp-bg-decor').style.backgroundColor = td.colorHex;
-
-            document.getElementById('exp-team-name').textContent = td.name;
-            document.querySelectorAll('.exp-manager-name').forEach(e => e.textContent = APP_STATE.managerName);
-            document.getElementById('exp-date').textContent = new Date().toLocaleDateString();
-
-            // 2. XI List
-            const xiList = document.getElementById('exp-xi-list');
-            xiList.innerHTML = '';
-            if (t.xi.length === 0) {
-                xiList.innerHTML = '<div class="text-4xl text-gray-300 font-black uppercase text-center py-10">Empty Squad</div>';
-            } else {
-                t.xi.forEach((p, i) => {
-                    const isCapt = t.captain === p;
-                    const role = getRole(p);
-                    const note = t.notes[p];
-
-                    const el = document.createElement('div');
-                    el.className = "flex items-center gap-4 text-black border-2 border-black px-2 py-1 bg-white shadow-[4px_4px_0px_0px_#000]";
-                    el.innerHTML = `
-                        <div class="w-8 text-center font-black text-xl text-gray-300">#${i + 1}</div>
-                        <div class="flex-1">
-                            <div class="text-lg font-black uppercase flex items-center gap-2">
-                                <span class="${isCapt ? 'underline decoration-4 decoration-yellow-400' : ''}">${p}</span>
-                                ${isOverseas(p) ? '<span class="text-black text-sm">✈️</span>' : ''}
-                                ${isCapt ? '<span class="bg-black text-white text-xs px-1 font-bold rounded-sm">CAPT</span>' : ''}
-                            </div>
-                            <div class="text-[10px] font-bold text-gray-500 flex gap-2">
-                                <span>${role}</span>
-                                ${note ? `<span class="italic text-black bg-yellow-100 px-1 border border-black border-dashed">${note}</span>` : ''}
-                            </div>
-                        </div>
-                    `;
-                    xiList.appendChild(el);
-                });
-            }
-
-            // 3. Impact
-            const impDisplay = document.getElementById('exp-impact-display');
-            if (t.impact) {
-                impDisplay.innerHTML = `
-                    <div class="text-3xl font-black uppercase flex items-center gap-2">
-                        ${t.impact}
-                        ${isOverseas(t.impact) ? '<span class="text-xl">✈️</span>' : ''}
-                    </div>
-                    <div class="text-sm font-bold uppercase opacity-80">${getRole(t.impact)}</div>
-                    ${t.notes[t.impact] ? `<div class="mt-2 text-xs font-bold border-t border-black pt-1 italic">"${t.notes[t.impact]}"</div>` : ''}
-                `;
-            } else {
-                impDisplay.innerHTML = `<div class="text-3xl font-black uppercase opacity-20">None Selected</div>`;
-            }
-
-            // 4. Stats & Captain
-            let stats = { BAT: 0, BOWL: 0, AR: 0, WK: 0 };
-            function getCat(r) {
-                if (r.includes('WK')) return 'WK';
-                if (r.includes('Bowl')) return 'BOWL';
-                if (r.includes('All')) return 'AR';
-                return 'BAT';
-            }
-            [...t.xi, t.impact].filter(x => x).forEach(p => stats[getCat(getRole(p))]++);
-
-            document.getElementById('exp-stat-bat').textContent = stats.BAT;
-            document.getElementById('exp-stat-ab').textContent = stats.BOWL + stats.AR + stats.WK; // Summarized for design
-
-            document.getElementById('exp-captain').textContent = t.captain || "NONE";
-
-            // 5. BENCH (New)
-            const exportTemplateBody = document.querySelector('#export-template .grid');
-            let benchContainer = document.getElementById('exp-bench-container');
-            if (!benchContainer) {
-                // Create if not exists
-                benchContainer = document.createElement('div');
-                benchContainer.id = 'exp-bench-container';
-                benchContainer.className = "mt-8 border-t-4 border-black pt-4";
-                benchContainer.innerHTML = '<h3 class="text-xl font-black uppercase mb-2">Reserves</h3><div id="exp-bench-list" class="flex flex-wrap gap-2"></div>';
-                exportTemplateBody.parentElement.insertBefore(benchContainer, document.querySelector('#export-template .mt-6')); // Insert before footer
-            }
-
-            const benchList = document.getElementById('exp-bench-list');
-            benchList.innerHTML = '';
-
-            // Calculate Bench
-            let fullRoster = [];
-            if (APP_STATE.currentTeam === 'CUSTOM') {
-                // For custom, bench is "Playing XI + Impact" vs "Who you have added?"
-                // Actually Custom Team pool is basically all players unless we track "Selected Squad" separately.
-                // In this app, Custom Team works by 'Available Squad' being everyone.
-                // So Bench is technically 500 players? That's too big.
-                // Logic: For CUSTOM team, only show players added to 'customPlayers' list checking against XI?
-                // Or maybe we don't show bench for Custom since it's infinite?
-                // Let's show bench ONLY if it's a standard team.
-                fullRoster = t.customPlayers || []; // if they want to define a custom squad?
-            } else {
-                fullRoster = [...rawData[APP_STATE.currentTeam].players];
-                if (t.customPlayers) fullRoster.push(...t.customPlayers);
-            }
-
-            const activePlayers = [...t.xi];
-            if (t.impact) activePlayers.push(t.impact);
-
-            const bench = fullRoster.filter(p => !t.xi.includes(p) && t.impact !== p);
-
-            if (bench.length > 0 && APP_STATE.currentTeam !== 'CUSTOM') {
-                benchContainer.style.display = 'block';
-                bench.forEach(p => {
-                    const span = document.createElement('span');
-                    span.className = "bg-gray-100 border border-black px-2 py-1 text-xs font-bold uppercase";
-                    span.textContent = p + (isOverseas(p) ? ' ✈️' : '');
-                    benchList.appendChild(span);
-                });
-            } else {
-                benchContainer.style.display = 'none';
-            }
-
-            // DRAW - Make template visible temporarily for proper rendering
-            const wrapper = document.getElementById('export-container-wrapper');
-            wrapper.style.left = '0'; // Bring into view
-
-            // Small delay to ensure DOM is fully rendered
-            await new Promise(resolve => setTimeout(resolve, 300));
-            window.scrollTo(0, 0); // Ensure top is clear
-
-            const canvas = await html2canvas(tpl, {
-                scale: 2,
-                useCORS: true,
-                backgroundColor: '#ffffff',
-                logging: false,
-                height: tpl.scrollHeight
-            });
-
-            // Hide template again
-            wrapper.style.left = '-9999px';
-
-            const fileName = `${APP_STATE.currentTeam}_Squad_${APP_STATE.managerName}`;
-
-            if (type === 'image') {
-                const link = document.createElement('a');
-                link.download = fileName + '.png';
-                link.href = canvas.toDataURL();
-                link.click();
-            } else {
-                const { jsPDF } = window.jspdf;
-                // Dynamic Page Size
-                const pdf = new jsPDF({
-                    orientation: canvas.width > canvas.height ? 'l' : 'p',
-                    unit: 'px',
-                    format: [canvas.width, canvas.height]
-                });
-
-                pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, canvas.width, canvas.height);
-                pdf.save(fileName + '.pdf');
-            }
-        }
-
-        async function exportAllSquads() {
-            const btn = document.getElementById('btn-export-all');
-            const originalText = btn.innerHTML;
-            btn.innerHTML = "Processing...";
-            btn.disabled = true;
-
-            const { jsPDF } = window.jspdf;
-
-            // For Bulk Export, individual pages might be different sizes if the content differs slightly (dynamic squad length etc, though here playing XI is fixed 11).
-            // However, jsPDF main instance usually expects a uniform internal structure, but we can add pages with unique sizes.
-
-            // We will create the PDF instance only after capturing the first canvas to know the dimensions.
-            let pdf = null;
-
-            const teamCodes = Object.keys(rawData);
-
-            const savedTeam = APP_STATE.currentTeam;
-
-            const wrapper = document.getElementById('export-container-wrapper');
-            wrapper.style.left = '0';
-
-            try {
-                for (let i = 0; i < teamCodes.length; i++) {
-                    const code = teamCodes[i];
-                    APP_STATE.currentTeam = code;
-
-                    const t = APP_STATE.teams[code];
-                    const td = rawData[code];
-
-                    const tpl = document.getElementById('export-template');
-                    document.getElementById('exp-team-name').textContent = td.name;
-                    document.getElementById('exp-bg-decor').style.backgroundColor = td.colorHex;
-
-                    const xiList = document.getElementById('exp-xi-list');
-                    xiList.innerHTML = '';
-                    if (t.xi.length === 0) {
-                        xiList.innerHTML = '<div class="text-4xl text-gray-300 font-black uppercase text-center py-10">Empty Squad</div>';
-                    } else {
-                        t.xi.forEach((p, idx) => {
-                            const isCapt = t.captain === p;
-                            const role = getRole(p);
-                            const note = t.notes[p];
-                            const el = document.createElement('div');
-                            el.className = "flex items-center gap-4 text-black border-2 border-black px-2 py-1 bg-white shadow-[4px_4px_0px_0px_#000]";
-                            el.innerHTML = `
-                                <div class="w-8 text-center font-black text-xl text-gray-300">#${idx + 1}</div>
-                                <div class="flex-1">
-                                    <div class="text-lg font-black uppercase flex items-center gap-2">
-                                        <span class="${isCapt ? 'underline decoration-4 decoration-yellow-400' : ''}">${p}</span>
-                                        ${isCapt ? '<span class="bg-black text-white text-xs px-1 font-bold rounded-sm">CAPT</span>' : ''}
-                                    </div>
-                                    <div class="font-bold text-[10px] uppercase opacity-60">${role}</div>
-                                </div>
-                            `;
-                            xiList.appendChild(el);
-                        });
-                    }
-
-                    // Impact
-                    const impDisplay = document.getElementById('exp-impact-display');
-                    impDisplay.innerHTML = t.impact ? `<div class="text-3xl font-black uppercase">${t.impact}</div>` : `<div class="text-3xl font-black uppercase opacity-20">None Selected</div>`;
-
-                    // Stats
-                    let stats = { BAT: 0, BOWL: 0, AR: 0, WK: 0 };
-                    function getCat(r) {
-                        if (r.includes('WK')) return 'WK';
-                        if (r.includes('Bowl')) return 'BOWL';
-                        if (r.includes('All')) return 'AR';
-                        return 'BAT';
-                    }
-                    [...t.xi, t.impact].filter(x => x).forEach(p => stats[getCat(getRole(p))]++);
-                    document.getElementById('exp-stat-bat').textContent = stats.BAT;
-                    document.getElementById('exp-stat-ab').textContent = stats.BOWL + stats.AR + stats.WK;
-                    document.getElementById('exp-captain').textContent = t.captain || "NONE";
-
-                    await new Promise(r => setTimeout(r, 200));
-
-                    const canvas = await html2canvas(tpl, {
-                        scale: 1.5,
-                        useCORS: true,
-                        backgroundColor: '#ffffff',
-                        logging: false,
-                        height: tpl.scrollHeight
-                    });
-
-                    const imgData = canvas.toDataURL('image/png');
-
-                    if (i === 0) {
-                        pdf = new jsPDF({
-                            orientation: canvas.width > canvas.height ? 'l' : 'p',
-                            unit: 'px',
-                            format: [canvas.width, canvas.height]
-                        });
-                        pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
-                    } else {
-                        // Add page matching the canvas dimensions
-                        pdf.addPage([canvas.width, canvas.height], canvas.width > canvas.height ? 'l' : 'p');
-                        pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
-                    }
-                }
-
-                pdf.save(`IPL2026_ALL_TEAMS_${APP_STATE.managerName}.pdf`);
-
-            } catch (e) {
-                console.error(e);
-                alert("Export Failed");
-            } finally {
-                APP_STATE.currentTeam = savedTeam; // Restore
-                wrapper.style.left = '-9999px'; // Hide
-                btn.innerHTML = originalText;
-                btn.disabled = false;
-            }
-        }
-
-        // --- INIT ---
-        window.onload = function () {
-            initChart();
-            renderAll();
-        };
-
-    </script>
+    <dialog id="discover-dialog" class="neo-box p-6 w-full max-w-md backdrop:bg-black/50" aria-labelledby="discover-heading">
+        <div class="flex justify-between items-center gap-2">
+            <h2 id="discover-heading" class="font-black text-xl uppercase">Discover squads</h2>
+            <form method="dialog"><button class="neo-btn bg-white px-2 py-1">Close</button></form>
+        </div>
+        <form id="discover-search" class="flex gap-2 mt-3">
+            <input id="discover-query" class="neo-input w-full" aria-label="Squad name or team code" maxlength="100" placeholder="Search squads or teams">
+            <button class="neo-btn bg-black text-white px-2 py-1">Search</button>
+        </form>
+        <p id="discover-status" class="font-bold text-sm my-2" role="status"></p>
+        <ul id="discover-results" class="space-y-3"></ul>
+        <button id="discover-more" class="neo-btn bg-white px-2 py-1 mt-3" hidden>More squads</button>
+    </dialog>
+    <dialog id="account-dialog" class="neo-box p-6 w-full max-w-md backdrop:bg-black/50" aria-labelledby="account-heading">
+        <div class="account-heading">
+            <h2 id="account-heading" class="font-black text-xl uppercase">My Squads</h2>
+            <button class="neo-btn bg-white px-2 py-1" type="button" data-close>Close</button>
+        </div>
+        <p id="account-status" class="font-bold text-sm my-2" role="status"></p>
+        <div id="signed-out">
+            <button id="google-sign-in" class="neo-btn bg-black text-white px-2 py-1">Continue with Google</button>
+            <button id="switch-email" type="button" class="neo-btn bg-white px-2 py-1 mt-3" hidden>Use Supabase email instead</button>
+            <form id="email-account" class="space-y-3 mt-3">
+                <label>Email<input class="neo-input w-full" type="email" id="account-email" autocomplete="email" required></label>
+                <label>Password<input class="neo-input w-full" type="password" id="account-password" autocomplete="current-password" minlength="6" required></label>
+                <div class="dialog-actions">
+                    <button class="neo-btn bg-white px-2 py-1" value="signup">Create account</button>
+                    <button class="neo-btn bg-black text-white px-2 py-1" value="signin">Sign in</button>
+                </div>
+            </form>
+        </div>
+        <div id="signed-in" hidden>
+            <div class="account-heading"><p id="account-user"></p><button id="sign-out" class="neo-btn bg-white px-2 py-1">Sign out</button></div>
+            <form id="save-plan" class="space-y-3 mt-3">
+                <label>Squad name<input class="neo-input w-full" id="plan-name" maxlength="100" required placeholder="Name your current plan"></label>
+                <div class="dialog-actions">
+                    <button class="neo-btn bg-white px-2 py-1" value="new">Save as new</button>
+                    <button class="neo-btn bg-black text-white px-2 py-1" value="save">Save current squad</button>
+                </div>
+            </form>
+            <ul id="saved-plans"></ul>
+            <details id="mcp-access" class="mt-3">
+                <summary class="font-bold">AI access</summary>
+                <p class="text-xs my-2">Tokens expire after 30 days. Read and write access includes deleting and publishing your squads.</p>
+                <div class="flex flex-wrap gap-2">
+                    <button id="mcp-read" type="button" class="neo-btn bg-white px-2 py-1 text-xs">Create read token</button>
+                    <button id="mcp-write" type="button" class="neo-btn bg-white px-2 py-1 text-xs">Create read/write token</button>
+                </div>
+                <label id="mcp-secret-area" class="mt-3" hidden>Copy this token now. It is shown once.
+                    <input id="mcp-secret" class="neo-input w-full" readonly autocomplete="off" spellcheck="false">
+                </label>
+                <ul id="mcp-tokens" class="mt-3 space-y-3"></ul>
+            </details>
+            <div id="share-link-area" hidden>
+                <label>Public link<input class="neo-input w-full" id="share-link" readonly></label>
+                <button id="copy-link" class="neo-btn bg-white px-2 py-1">Copy link</button>
+            </div>
+        </div>
+    </dialog>
 </body>
 
 </html>
