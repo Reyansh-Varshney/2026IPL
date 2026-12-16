@@ -13,6 +13,7 @@
     <script src="rosters.js" defer></script>
     <script src="cloud-config.js" defer></script>
     <script src="cloud-ui.js" defer></script>
+    <script src="discover.js" defer></script>
     <script src="pwa.js" defer></script>
 
     <!-- Fonts -->
@@ -166,6 +167,8 @@
             margin-right: auto;
         }
 
+        dialog { max-height: 85vh; overflow-y: auto; }
+
         [hidden] {
             display: none !important;
         }
@@ -190,6 +193,7 @@
                 <input type="text" id="manager-name" placeholder="YOUR NAME"
                     class="neo-input font-bold uppercase w-full md:w-64" oninput="updateManagerName(this.value)">
                 <div class="flex flex-wrap gap-2">
+                    <button id="discover-button" type="button" class="neo-btn bg-yellow-300 px-2 py-1 text-xs">Discover</button>
                     <button id="account-button" type="button" class="neo-btn bg-white px-2 py-1 text-xs">Account</button>
                     <button id="install-app" type="button" class="neo-btn bg-black text-white px-2 py-1 text-xs" hidden>Install app</button>
                 </div>
@@ -441,6 +445,19 @@
         </div>
     </dialog>
 
+    <dialog id="discover-dialog" class="neo-box p-6 w-full max-w-md backdrop:bg-black/50" aria-labelledby="discover-heading">
+        <div class="flex justify-between items-center gap-2">
+            <h2 id="discover-heading" class="font-black text-xl uppercase">Discover squads</h2>
+            <form method="dialog"><button class="neo-btn bg-white px-2 py-1">Close</button></form>
+        </div>
+        <form id="discover-search" class="flex gap-2 mt-3">
+            <input id="discover-query" class="neo-input w-full" aria-label="Squad name or team code" maxlength="100" placeholder="Search squads or teams">
+            <button class="neo-btn bg-black text-white px-2 py-1">Search</button>
+        </form>
+        <p id="discover-status" class="font-bold text-sm my-2" role="status"></p>
+        <ul id="discover-results" class="space-y-3"></ul>
+        <button id="discover-more" class="neo-btn bg-white px-2 py-1 mt-3" hidden>More squads</button>
+    </dialog>
     <dialog id="account-dialog" class="neo-box p-6 w-full max-w-md backdrop:bg-black/50" aria-labelledby="account-heading">
         <div class="account-heading">
             <h2 id="account-heading" class="font-black text-xl uppercase">My Squads</h2>
@@ -468,6 +485,18 @@
                 </div>
             </form>
             <ul id="saved-plans"></ul>
+            <details id="mcp-access" class="mt-3">
+                <summary class="font-bold">AI access</summary>
+                <p class="text-xs my-2">Tokens expire after 30 days. Read and write access includes deleting and publishing your squads.</p>
+                <div class="flex flex-wrap gap-2">
+                    <button id="mcp-read" type="button" class="neo-btn bg-white px-2 py-1 text-xs">Create read token</button>
+                    <button id="mcp-write" type="button" class="neo-btn bg-white px-2 py-1 text-xs">Create read/write token</button>
+                </div>
+                <label id="mcp-secret-area" class="mt-3" hidden>Copy this token now. It is shown once.
+                    <input id="mcp-secret" class="neo-input w-full" readonly autocomplete="off" spellcheck="false">
+                </label>
+                <ul id="mcp-tokens" class="mt-3 space-y-3"></ul>
+            </details>
             <div id="share-link-area" hidden>
                 <label>Public link<input class="neo-input w-full" id="share-link" readonly></label>
                 <button id="copy-link" class="neo-btn bg-white px-2 py-1">Copy link</button>

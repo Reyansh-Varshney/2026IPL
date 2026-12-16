@@ -106,6 +106,14 @@ async function renderSavedPlans() {
             shareUrl(plan.share_token || await SquadCloud.share(plan.id));
             await renderSavedPlans();
         })));
+        item.append(action(plan.discoverable ? 'Unlist' : 'Publish', () => {
+            if (!plan.discoverable && !confirm('Publish this squad in Discover? Anyone can view its lineup, manager name and notes.')) return;
+            withAccount(async () => {
+                await SquadCloud.setDiscoverable(plan.id, !plan.discoverable);
+                await renderSavedPlans();
+                accountStatus.textContent = plan.discoverable ? 'Removed from Discover. Its share link still works.' : 'Published in Discover.';
+            });
+        }));
         if (plan.share_token) item.append(action('Revoke', () => withAccount(async () => {
             await SquadCloud.unshare(plan.id);
             byId('share-link-area').hidden = true;
@@ -124,9 +132,62 @@ async function renderAccount(session) {
     byId('signed-out').hidden = Boolean(session);
     byId('signed-in').hidden = !session;
     byId('account-user').textContent = session?.user.email || '';
-    if (!session) byId('share-link-area').hidden = true;
+    if (!session) {
+        byId('share-link-area').hidden = true;
+        clearMcpSecret();
+        byId('mcp-access').open = false;
+        byId('mcp-tokens').replaceChildren();
+    }
     if (accountDialog.open) await renderSavedPlans();
 }
+
+function clearMcpSecret() {
+    byId('mcp-secret').value = '';
+    byId('mcp-secret-area').hidden = true;
+}
+
+async function renderMcpTokens() {
+    const list = byId('mcp-tokens');
+    const tokens = await SquadCloud.listMcpTokens();
+    if (!cloudSession) return;
+    list.replaceChildren(...tokens.map(token => {
+        const item = element('li', undefined, 'saved-row');
+        const scope = token.scope === 'write' ? 'Read/write' : 'Read only';
+        item.append(element('span', scope + ' · expires ' + new Date(token.expires_at).toLocaleDateString()));
+        item.append(action('Revoke', () => withAccount(async () => {
+            await SquadCloud.revokeMcpToken(token.id);
+            clearMcpSecret();
+            await renderMcpTokens();
+            accountStatus.textContent = 'MCP token revoked.';
+        })));
+        return item;
+    }));
+    if (!tokens.length) list.append(element('li', 'No active MCP tokens.'));
+}
+
+function generateMcpToken(scope) {
+    return withAccount(async () => {
+        clearMcpSecret();
+        const owner = cloudSession?.user.id;
+        const token = await SquadCloud.createMcpToken(scope);
+        if (!accountDialog.open || cloudSession?.user.id !== owner) return;
+        byId('mcp-secret').value = token.token;
+        byId('mcp-secret-area').hidden = false;
+        byId('mcp-secret').select();
+        await renderMcpTokens();
+        accountStatus.textContent = 'MCP token created.';
+    });
+}
+
+byId('mcp-access').ontoggle = () => {
+    if (byId('mcp-access').open && cloudSession) withAccount(renderMcpTokens);
+};
+byId('mcp-read').onclick = () => generateMcpToken('read');
+byId('mcp-write').onclick = () => generateMcpToken('write');
+accountDialog.addEventListener('close', () => {
+    clearMcpSecret();
+    byId('mcp-access').open = false;
+});
 
 byId('account-button').onclick = () => {
     accountDialog.showModal();
@@ -137,10 +198,16 @@ byId('share-squad').onclick = () => {
     byId('account-button').click();
     if (cloudSession) byId('plan-name').focus();
 };
-byId('email-account').hidden = true;
+const productionHosts = new Set([
+    'ipl-squad-studio.vercel.app',
+    '2026ipl.vercel.app',
+    '2026-ipl-reyanshvarshney-onmicrosofts-projects.vercel.app',
+]);
+const useClerk = !productionHosts.has(location.hostname);
+byId('email-account').hidden = useClerk;
 byId('google-sign-in').onclick = () => {
-    accountDialog.close();
-    SquadCloud.signInWithGoogle();
+    if (useClerk) accountDialog.close();
+    withAccount(() => SquadCloud.signInWithGoogle());
 };
 byId('email-account').onsubmit = event => {
     event.preventDefault();
@@ -224,15 +291,20 @@ function loadAuthScript(src, publishableKey) {
 
 (async () => {
     try {
-        await Promise.all([
-            loadAuthScript('https://upright-elk-3337.clerk.accounts.dev/npm/@clerk/clerk-js@5/dist/clerk.browser.js', "pk_test_dXByaWdodC1lbGstMzMzNy5jbGVyay5hY2NvdW50cy5kZXYk"),
-            loadAuthScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js'),
-        ]);
-        await window.Clerk.load();
+        const sdk = loadAuthScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js');
+        if (useClerk) {
+            await Promise.all([
+                sdk,
+                loadAuthScript('https://upright-elk-3337.clerk.accounts.dev/npm/@clerk/clerk-js@5/dist/clerk.browser.js', "pk_test_dXByaWdodC1lbGstMzMzNy5jbGVyay5hY2NvdW50cy5kZXYk"),
+            ]);
+            await window.Clerk.load();
+        } else {
+            await sdk;
+        }
         await loadAuthScript('cloud.js');
     } finally {
         await startCloud();
     }
 })().catch(() => {
-    accountStatus.textContent = 'Could not load Clerk. Reload to try again.';
+    accountStatus.textContent = 'Could not load account services. Reload to try again.';
 });

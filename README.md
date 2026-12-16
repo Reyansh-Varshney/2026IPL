@@ -44,3 +44,5 @@ as unknown. The overseas count uses the bundled metadata for known players.
 Each user can read and modify only their own saved squads. Sharing exposes the
 saved plan, including its manager name and notes, to anyone with its link. A
 share owner can revoke or reissue the link from **My squads**.
+
+See [Discover and MCP setup](MCP.md) for public squad research and account tools.
