@@ -323,9 +323,10 @@ function loadAuthScript(src, publishableKey) {
         if (useClerk) {
             await Promise.all([
                 sdk,
+                loadAuthScript('https://upright-elk-3337.clerk.accounts.dev/npm/@clerk/ui@1.47.6/dist/ui.browser.js'),
                 loadAuthScript('https://upright-elk-3337.clerk.accounts.dev/npm/@clerk/clerk-js@6.50.5/dist/clerk.browser.js', "pk_test_dXByaWdodC1lbGstMzMzNy5jbGVyay5hY2NvdW50cy5kZXYk"),
             ]);
-            await window.Clerk.load();
+            await window.Clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } });
         } else {
             await sdk;
         }
