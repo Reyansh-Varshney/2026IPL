@@ -267,11 +267,6 @@ byId('share-squad').onclick = () => {
     byId('account-button').click();
     if (cloudSession) byId('plan-name').focus();
 };
-const productionHosts = new Set([
-    'ipl-squad-studio.vercel.app',
-    '2026ipl.vercel.app',
-    '2026-ipl-reyanshvarshney-onmicrosofts-projects.vercel.app',
-]);
 const authUrl = new URL(location.href);
 const authRequest = authUrl.searchParams.get('account-provider');
 const providerKey = 'squad-auth-provider';
@@ -287,8 +282,9 @@ try {
 } catch {
     // The explicit request still works if browser storage is unavailable.
 }
-const useClerk = requestedClerk || (authRequest !== 'supabase' &&
-    (storedProvider ? storedProvider === 'clerk' : !productionHosts.has(location.hostname)));
+// Clerk is the primary account provider across browser and installed-app contexts.
+// Supabase email login remains available when the user explicitly chooses it.
+const useClerk = authRequest !== 'supabase' && storedProvider !== 'supabase';
 
 function changeAuthProvider(provider) {
     const destination = new URL(location.href);
