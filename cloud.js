@@ -123,15 +123,6 @@
             const changed = await result(connection().rpc('set_squad_discoverable', { squad_id: id, listed }));
             if (changed === null) throw new Error('Saved squad unavailable.');
         },
-        async createMcpToken(scope) {
-            return result(connection().rpc('create_squad_mcp_token', { access_scope: scope }).single());
-        },
-        async listMcpTokens() {
-            return result(connection().rpc('list_squad_mcp_tokens'));
-        },
-        async revokeMcpToken(id) {
-            await result(connection().rpc('revoke_squad_mcp_token', { token_id: id }));
-        },
         async shared(token) {
             if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(token ?? '')) {
                 return null;

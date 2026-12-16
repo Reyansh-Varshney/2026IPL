@@ -1,45 +1,33 @@
 # Squad Studio MCP
 
-The Discover directory and public MCP tools show squads the owner explicitly
-publishes. A squad shared only by link stays out of search. Anyone with a valid
-direct link can open it until the owner revokes it, including through the MCP
-`fetch` tool. Publishing exposes the lineup, manager name and notes. Unlisting
-keeps the direct link active. Revoking a link also removes the squad from Discover.
+The MCP server is public and read-only. It has no login, OAuth, or API token
+setup. AI clients can search squads published in Discover, read those public
+squads, and read the 2027 roster snapshot. It cannot read private squads or
+change, publish, share, or delete anything.
 
-## Connect ChatGPT for public squad research
+## Connect ChatGPT
 
 1. In ChatGPT on the web, open **Settings → Apps → Advanced settings** and enable
-   **Developer mode**. Availability depends on your plan and workspace policy.
-2. Go back to **Apps**, choose **Create app** or **Create**, and name it
-   **IPL Squad Studio**.
-3. Enter the deployed server URL `https://ipl-squad-studio.vercel.app/api/mcp`
-   and choose **No Authentication**. Use Streamable HTTP if the form asks for a
-   transport. ChatGPT can import the tools directly from the server.
-4. Start a chat, add **IPL Squad Studio** from the apps/tools picker, and ask,
-   for example, “Find published CSK squads and compare their playing XIs.”
-   If no squads match, publish one through **My squads → Publish** first.
+   **Developer mode** if it is available for your account.
+2. Choose **Create app**, name it **IPL Squad Studio**, and enter this server URL:
+   `https://ipl-squad-studio.vercel.app/api/mcp`
+3. Choose **No Authentication** and **Streamable HTTP** if ChatGPT asks for a
+   transport.
+4. Add the app to a chat and ask it to find or compare published squads.
 
-The public server implements ChatGPT's `search` and `fetch` tool response
-formats. It also exposes `roster_snapshot` for the current published player
-data. The ChatGPT connection is a custom app for your workspace. It is not a
-listing in the ChatGPT app directory.
+## Available tools
 
-See [ChatGPT Developer mode](https://developers.openai.com/api/docs/guides/developer-mode)
-and [building MCP servers for ChatGPT](https://developers.openai.com/api/docs/mcp).
+- `search`: find squads their owners published in Discover.
+- `fetch`: read a squad returned by `search`.
+- `roster_snapshot`: read the published team player list.
 
-## One MCP URL with optional account access
+To let an AI read a squad, publish it using **My squads → Publish** in the app.
+Unlisted share links and private squads are not available through MCP.
 
-Use `https://ipl-squad-studio.vercel.app/api/mcp` for both public and account
-access. With no authorization header, clients can search Discover, read shared
-squads, and read the roster. Add `Authorization: Bearer <token>` to enable the
-account tools. A read token enables private reads. A read/write token also
-enables saving, deletion, publishing, unlisting and sharing.
+The ChatGPT connection is a custom app for your workspace, not a listing in the
+ChatGPT app directory.
 
-Create a token in the app under **My squads → AI access**. Tokens are shown once,
-expire after 30 days, and can be revoked there. Store them in the MCP client's
-secure settings.
-
-### Verify a connection manually
+## Verify the public connection
 
 ```sh
 curl https://ipl-squad-studio.vercel.app/api/mcp \
@@ -48,18 +36,16 @@ curl https://ipl-squad-studio.vercel.app/api/mcp \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","clientInfo":{"name":"smoke-test","version":"1.0.0"},"capabilities":{}}}'
 ```
 
-Send `tools/list` to enumerate the tools for that connection. Send a
-`tools/call` request with `{"name":"search","arguments":{"query":"CSK"}}` in
-`params`. Pass the bearer header on each request to enable account tools, including initialization and listing. The server is stateless and
-does not create MCP session IDs.
+Then send `tools/list` to see the three read-only tools. The endpoint is
+stateless and does not create MCP session IDs.
 
-### Deploy your own instance
+## Deploy your own instance
 
-Apply the SQL migrations in order to the Supabase project. Enable the Clerk
-third-party issuer before using the Clerk preview for account operations. The
-previous Clerk migration is tied to this project's development issuer. Set
-`SQUAD_SUPABASE_URL` and `SQUAD_SUPABASE_PUBLISHABLE_KEY` on Vercel for a different
-Supabase project and update the frontend's `cloud-config.js`. Adjust the
-issuer values in your migrations and the canonical share origin in
-`lib/mcp.mjs` for a new deployment. The server uses a publishable key and
-owner-scoped SQL. It does not need a Supabase service-role key.
+Apply the Supabase migrations in order and deploy the repository to a public
+HTTPS origin. Set `SQUAD_SUPABASE_URL` and
+`SQUAD_SUPABASE_PUBLISHABLE_KEY` for the instance. The server only calls
+read-only Discover and roster queries and does not require user credentials or
+a Supabase service-role key.
+
+See [ChatGPT Developer mode](https://developers.openai.com/api/docs/guides/developer-mode)
+and [building MCP servers for ChatGPT](https://developers.openai.com/api/docs/mcp).

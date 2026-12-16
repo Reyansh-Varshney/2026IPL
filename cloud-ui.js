@@ -202,61 +202,10 @@ async function renderAccount(session) {
     byId('account-user').textContent = session?.user.email || '';
     if (!session) {
         byId('share-link-area').hidden = true;
-        clearMcpSecret();
-        byId('mcp-access').open = false;
-        byId('mcp-tokens').replaceChildren();
     }
     if (identityChanged) await restoreManagerName(session, identity);
     if (accountDialog.open) await renderSavedPlans();
 }
-
-function clearMcpSecret() {
-    byId('mcp-secret').value = '';
-    byId('mcp-secret-area').hidden = true;
-}
-
-async function renderMcpTokens() {
-    const list = byId('mcp-tokens');
-    const tokens = await SquadCloud.listMcpTokens();
-    if (!cloudSession) return;
-    list.replaceChildren(...tokens.map(token => {
-        const item = element('li', undefined, 'saved-row');
-        const scope = token.scope === 'write' ? 'Read/write' : 'Read only';
-        item.append(element('span', scope + ' · expires ' + new Date(token.expires_at).toLocaleDateString()));
-        item.append(action('Revoke', () => withAccount(async () => {
-            await SquadCloud.revokeMcpToken(token.id);
-            clearMcpSecret();
-            await renderMcpTokens();
-            accountStatus.textContent = 'MCP token revoked.';
-        })));
-        return item;
-    }));
-    if (!tokens.length) list.append(element('li', 'No active MCP tokens.'));
-}
-
-function generateMcpToken(scope) {
-    return withAccount(async () => {
-        clearMcpSecret();
-        const owner = cloudSession?.user.id;
-        const token = await SquadCloud.createMcpToken(scope);
-        if (!accountDialog.open || cloudSession?.user.id !== owner) return;
-        byId('mcp-secret').value = token.token;
-        byId('mcp-secret-area').hidden = false;
-        byId('mcp-secret').select();
-        await renderMcpTokens();
-        accountStatus.textContent = 'MCP token created.';
-    });
-}
-
-byId('mcp-access').ontoggle = () => {
-    if (byId('mcp-access').open && cloudSession) withAccount(renderMcpTokens);
-};
-byId('mcp-read').onclick = () => generateMcpToken('read');
-byId('mcp-write').onclick = () => generateMcpToken('write');
-accountDialog.addEventListener('close', () => {
-    clearMcpSecret();
-    byId('mcp-access').open = false;
-});
 
 byId('account-button').onclick = () => {
     accountDialog.showModal();
